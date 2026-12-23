@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Commute Revise</title>
-<meta name="claude:search" content="A phone-first daily learning log for interview prep, made for revising on the commute. LeetCode entries show the submitted code, the algorithm in plain words, time and space complexity and likely follow-up questions; system design and frontend entries are short 2 to 4 minute reads. It can read entries aloud and reminds you when each one is due for revision.">
+<meta name="claude:search" content="A phone-first daily learning log for interview prep, made for revising on the commute. LeetCode entries show the submitted code, the algorithm in plain words, time and space complexity and likely follow-up questions; system design, frontend and behavioural entries are short 2 to 4 minute reads. It can read entries aloud and reminds you when each one is due for revision.">
 <meta name="theme-color" content="#ff4a1c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff4a1c'/%3E%3Cpath d='M18 20h28v6H18zm0 10h20v6H18zm0 10h24v6H18z' fill='%23fff'/%3E%3C/svg%3E">
@@ -34,8 +34,8 @@ header p{margin:4px 0 0;font-size:14px;opacity:.92}
 #due{text-align:end;font-size:13px;line-height:1.2;flex:none}
 #due b{display:block;font-family:"Sofia Sans Condensed",sans-serif;font-size:36px}
 nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
-nav .in{max-width:680px;margin:0 auto;display:flex}
-nav button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;padding:0 6px}
+nav .in{max-width:680px;margin:0 auto;display:flex;overflow-x:auto;scrollbar-width:none}
+nav button{flex:1 0 auto;white-space:nowrap;border:0;border-radius:0;background:none;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;padding:0 6px}
 nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 nav small{font-weight:400}
 main{max-width:680px;margin:0 auto;padding:16px}
@@ -48,6 +48,7 @@ main{max-width:680px;margin:0 auto;padding:16px}
   <button role="tab" data-t="leetcode" aria-selected="true">LeetCode <small id="n-leetcode"></small></button>
   <button role="tab" data-t="system-design" aria-selected="false">System design <small id="n-system-design"></small></button>
   <button role="tab" data-t="frontend" aria-selected="false">Frontend <small id="n-frontend"></small></button>
+  <button role="tab" data-t="behavioural" aria-selected="false">Behavioural <small id="n-behavioural"></small></button>
 </div></nav>
 
 <style>
@@ -94,7 +95,7 @@ ul.mis{margin:0;padding-inline-start:20px}ul.mis li{margin-top:6px}
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
+const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\*([^*]+)\*/g, '<em>$1</em>');
 const pad = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 const addDays = (iso, n) => { const [y,m,d] = iso.split('-').map(Number); const t = new Date(y, m-1, d+n); return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`; };
@@ -104,8 +105,8 @@ const store = {
   get(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
-const LABEL = {'leetcode': 'LeetCode', 'system-design': 'System design', 'frontend': 'Frontend'};
-const EMPTY = {'leetcode': 'Problems you solve appear here after each study session.', 'system-design': 'System design topics appear here after a design session.', 'frontend': 'Frontend topics appear here after a frontend session.'};
+const LABEL = {'leetcode': 'LeetCode', 'system-design': 'System design', 'frontend': 'Frontend', 'behavioural': 'Behavioural'};
+const EMPTY = {'leetcode': 'Problems you solve appear here after each study session.', 'system-design': 'System design topics appear here after a design session.', 'frontend': 'Frontend topics appear here after a frontend session.', 'behavioural': 'Leadership Principles and your STAR stories appear here.'};
 
 let entries = store.get('cr.entries', []);
 let reviews = store.get('cr.rev', {});

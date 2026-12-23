@@ -1,55 +1,49 @@
 [
  {
   "id": "lc-128",
-  "type": "leetcode",
-  "date": "2026-12-23",
-  "title": "128. Longest Consecutive Sequence",
-  "difficulty": "Medium",
-  "pattern": "Hash set",
-  "url": "https://leetcode.com/problems/longest-consecutive-sequence/",
   "algorithm": [
    "Put every number into a Set, so checking \"is this number present?\" is instant.",
    "Go through each number in the Set. If `num - 1` is also in the Set, skip it: it's in the middle of a sequence, not the start.",
    "If `num - 1` is missing, `num` starts a sequence. Count forward while `num + 1`, `num + 2`, … are in the Set.",
    "Keep the longest count you've seen and return it."
   ],
-  "time": "O(n)",
-  "space": "O(n)",
-  "complexityWhy": "Each number is visited at most twice: once by the outer loop and at most once by a `while` walk, because walks only start at sequence beginnings and never overlap. The Set holds up to n numbers, so space is O(n), not O(1).",
   "code": "var longestConsecutive = function (nums) {\n    let sequenceSet = new Set(nums);\n    let longestStreak = 0;\n    for (let num of sequenceSet) {\n        if (!sequenceSet.has(num - 1)) {\n            let currNum = num;\n            let currStreak = 1;\n            while (sequenceSet.has(currNum + 1)) {\n                currNum += 1;\n                currStreak += 1;\n            }\n            longestStreak = Math.max(currStreak, longestStreak)\n        }\n    }\n    return longestStreak\n};",
+  "complexityWhy": "Each number is visited at most twice: once by the outer loop and at most once by a `while` walk, because walks only start at sequence beginnings and never overlap. The Set holds up to n numbers, so space is O(n), not O(1).",
+  "date": "2026-12-23",
+  "difficulty": "Medium",
+  "followups": [
+   {
+    "a": "Sort with `(a, b) => a - b`, then one pass: skip a number equal to the previous one, add 1 to the streak if it's previous + 1, otherwise reset to 1. Return 0 for an empty array. Time O(n log n), space O(1) extra, but it changes the input array.",
+    "q": "Can you do it without extra memory?"
+   },
+   {
+    "a": "With many duplicates, `nums` would repeat the same check many times. The Set has each value once.",
+    "q": "Why loop over the Set instead of `nums`?"
+   },
+   {
+    "a": "A walk only starts at a number with no `num - 1`, so each number is walked over by exactly one walk. Total work across all walks is at most n.",
+    "q": "Why isn't the nested `while` O(n²)?"
+   },
+   {
+    "a": "Keep a Map from each run's endpoints to its length. When `x` arrives, look up the run ending at `x - 1` and the run starting at `x + 1`, join them, and update the two new endpoints. Each insert is O(1). Union-find also works.",
+    "q": "What if numbers arrive one at a time and you must report the longest run after each?"
+   }
+  ],
   "mistakes": [
    "Wrote `num + 1 in sequenceSet`. `in` checks object keys, not Set values, so it was always false. Use `.has()`.",
    "The `while` checked `num + 1` but moved `currNum`, which would loop forever. The condition must follow the variable that moves.",
    "Forgot to `return` the result; LeetCode only checks the return value.",
    "Said space was O(1). The Set counts: O(n)."
   ],
-  "followups": [
-   {
-    "q": "Can you do it without extra memory?",
-    "a": "Sort with `(a, b) => a - b`, then one pass: skip a number equal to the previous one, add 1 to the streak if it's previous + 1, otherwise reset to 1. Return 0 for an empty array. Time O(n log n), space O(1) extra, but it changes the input array."
-   },
-   {
-    "q": "Why loop over the Set instead of `nums`?",
-    "a": "With many duplicates, `nums` would repeat the same check many times. The Set has each value once."
-   },
-   {
-    "q": "Why isn't the nested `while` O(n²)?",
-    "a": "A walk only starts at a number with no `num - 1`, so each number is walked over by exactly one walk. Total work across all walks is at most n."
-   },
-   {
-    "q": "What if numbers arrive one at a time and you must report the longest run after each?",
-    "a": "Keep a Map from each run's endpoints to its length. When `x` arrives, look up the run ending at `x - 1` and the run starting at `x + 1`, join them, and update the two new endpoints. Each insert is O(1). Union-find also works."
-   }
-  ]
+  "pattern": "Hash set",
+  "space": "O(n)",
+  "time": "O(n)",
+  "title": "128. Longest Consecutive Sequence",
+  "type": "leetcode",
+  "url": "https://leetcode.com/problems/longest-consecutive-sequence/"
  },
  {
   "id": "lc-15",
-  "type": "leetcode",
-  "date": "2026-12-23",
-  "title": "15. 3Sum",
-  "difficulty": "Medium",
-  "pattern": "Sort + two pointers",
-  "url": "https://leetcode.com/problems/3sum/",
   "algorithm": [
    "Sort the array, so you know which way to move to make a sum bigger or smaller.",
    "Fix one number `nums[i]`. Skip it if it equals the previous one (it would give the same triplets). Stop once `nums[i] > 0`: nothing after it can bring the sum back to 0.",
@@ -57,35 +51,188 @@
    "Sum too small → move `left` right. Too big → move `right` left.",
    "Sum is 0 → save the triplet, skip any equal values on both sides, then move both pointers inward."
   ],
-  "time": "O(n²)",
-  "space": "O(1)",
-  "complexityWhy": "Sorting is O(n log n); for each of n fixed numbers the two pointers cross the rest once, O(n). Space is O(1) extra, not counting the output.",
-  "codeLabel": "Reference solution",
   "code": "var threeSum = function (nums) {\n  nums.sort((a, b) => a - b);\n  const result = [];\n\n  for (let i = 0; i < nums.length - 2; i++) {\n    if (nums[i] > 0) break;\n    if (i > 0 && nums[i] === nums[i - 1]) continue;\n\n    let left = i + 1;\n    let right = nums.length - 1;\n\n    while (left < right) {\n      const sum = nums[i] + nums[left] + nums[right];\n      if (sum < 0) left++;\n      else if (sum > 0) right--;\n      else {\n        result.push([nums[i], nums[left], nums[right]]);\n        while (left < right && nums[left] === nums[left + 1]) left++;\n        while (left < right && nums[right] === nums[right - 1]) right--;\n        left++;\n        right--;\n      }\n    }\n  }\n  return result;\n};",
+  "codeLabel": "Reference solution",
   "codeNote": "You worked up to the brute force; this is the solution we went through. Rewrite it from memory on your next revision.",
+  "complexityWhy": "Sorting is O(n log n); for each of n fixed numbers the two pointers cross the rest once, O(n). Space is O(1) extra, not counting the output.",
+  "date": "2026-12-23",
+  "difficulty": "Medium",
+  "followups": [
+   {
+    "a": "For each `i`, use a hash set to find pairs that sum to `-nums[i]`. Still O(n²) time, but O(n) space, and removing duplicate triplets is messier: you'd need sorted string keys.",
+    "q": "Can you do it without sorting?"
+   },
+   {
+    "a": "Same sort + two pointers. Track the best `|sum - target|` seen; move `left` or `right` by comparing `sum` with `target`. O(n²).",
+    "q": "3Sum Closest: return the sum closest to a target."
+   },
+   {
+    "a": "Fix numbers one at a time (recursively) until two remain, then use two pointers. 4Sum is O(n³); kSum is O(n^(k-1)). Skip duplicates at every level.",
+    "q": "4Sum, or kSum in general?"
+   },
+   {
+    "a": "In a sorted array, equal values sit together, so skipping them is O(1) per step with no extra memory, and the output is unique by construction.",
+    "q": "Why is skipping duplicates better than a Set?"
+   }
+  ],
   "mistakes": [
    "Checked only three neighbours `[i, i+1, i+2]`, which misses triplets that aren't next to each other.",
    "Used a Set of arrays to remove duplicates. Arrays compare by reference, so `new Set([[1],[1]]).size` is 2. Skip equal values in the sorted array instead.",
    "Started `k` at `length` (past the end) and stopped at `k > 2` instead of `k > j`.",
    "Brute force with three loops is O(n³), about 4.5 billion steps at n = 3,000: it times out."
   ],
+  "pattern": "Sort + two pointers",
+  "space": "O(1)",
+  "time": "O(n²)",
+  "title": "15. 3Sum",
+  "type": "leetcode",
+  "url": "https://leetcode.com/problems/3sum/"
+ },
+ {
+  "id": "fe-debounce-throttle",
+  "date": "2026-12-23",
   "followups": [
    {
-    "q": "Can you do it without sorting?",
-    "a": "For each `i`, use a hash set to find pairs that sum to `-nums[i]`. Still O(n²) time, but O(n) space, and removing duplicate triplets is messier: you'd need sorted string keys."
+    "a": "Debounce when you only care about the final value after activity stops: search, autosave, resize-end. Throttle when you need regular updates during the activity: scroll, mousemove, drag, analytics.",
+    "q": "Debounce or throttle: when do you use each?"
    },
    {
-    "q": "3Sum Closest: return the sum closest to a target.",
-    "a": "Same sort + two pointers. Track the best `|sum - target|` seen; move `left` or `right` by comparing `sum` with `target`. O(n²)."
+    "a": "Leading runs on the first call; trailing runs after the wait with the latest arguments. Debounce with leading prevents double-submits. Throttle usually uses both.",
+    "q": "What do leading and trailing options mean?"
    },
    {
-    "q": "4Sum, or kSum in general?",
-    "a": "Fix numbers one at a time (recursively) until two remain, then use two pointers. 4Sum is O(n³); kSum is O(n^(k-1)). Skip duplicates at every level."
+    "a": "rAF runs once per screen refresh (about every 16 ms) and suits visual updates. A throttle delay suits heavier work like fetching or analytics, where 60 calls a second is too many.",
+    "q": "Why not requestAnimationFrame for scroll?"
    },
    {
-    "q": "Why is skipping duplicates better than a Set?",
-    "a": "In a sorted array, equal values sit together, so skipping them is O(1) per step with no extra memory, and the output is unique by construction."
+    "a": "Each render would create a new closure with its own timer, so the old timer keeps running and can't be cleared. useMemo or useRef keeps one instance; cancel it on unmount.",
+    "q": "Why must the debounced function be stable across renders in React?"
+   },
+   {
+    "a": "Yes, lodash.debounce and throttle are well tested and handle maxWait and edge cases. Building it yourself shows you understand closures, timers and this, which is what the interview checks.",
+    "q": "Would you use lodash in production?"
    }
-  ]
+  ],
+  "pattern": "Closures + timers",
+  "readMins": 3,
+  "reading": [
+   "**Debounce** waits until calls stop. Every call clears the previous timer and starts a new one, so `fn` runs once, `delay` ms after the last call. Use it for search boxes, autosave and resize-end.",
+   "**Throttle** limits how often `fn` runs while calls keep coming: at most once per `delay`. The first call runs straight away (leading edge). Calls during the wait are not dropped: the latest one is saved and runs when the window ends (trailing edge), so the final scroll position is never stale.",
+   "Both keep state in a **closure**: `timer` for debounce; `isWaiting`, the pending arguments and `this` for throttle. Use `fn.apply(this, args)` so the caller's `this` and all arguments reach `fn`. An arrow function inside `setTimeout` has no `this` of its own, so it uses the outer function's.",
+   "Add `.cancel()` by attaching a method to the returned function, since functions are objects. It clears the timer (and, for throttle, resets the state).",
+   "**In React**, create the debounced or throttled function once. Inside the component body it is rebuilt on every render with a fresh timer, so an old pending call can't be cancelled. Use `useMemo(() => debounce(...), [])` or `useRef`, or define it outside. Attach window listeners in `useEffect`, and in the cleanup remove the listener and call `.cancel()`.",
+   "My bugs today: the `setTimeout` ID was never saved to `timer` (so nothing was cancelled and every keystroke fired); `fn(args)` passed an array instead of spreading; `onScroll={() => throttle(fn, 500)}` built a new throttled function on every event and never called it; `onScroll` on a div that never scrolls."
+  ],
+  "title": "Debounce and throttle from scratch",
+  "type": "frontend"
+ },
+ {
+  "id": "sd-framework",
+  "date": "2026-12-23",
+  "followups": [
+   {
+    "a": "SSR for content that must load fast and be indexed (product pages, articles). CSR for app-like screens behind a login. Many apps mix them, often with streaming SSR plus hydration.",
+    "q": "How do you choose between SSR and CSR?"
+   },
+   {
+    "a": "Offsets shift when new items are added, causing duplicates or skipped items. A cursor (the last item's ID or timestamp) stays stable.",
+    "q": "Why cursor-based pagination for a feed?"
+   },
+   {
+    "a": "In a server-cache layer (React Query, SWR, Apollo) that handles caching, refetching and stale data. Use global stores only for real client state, such as UI preferences.",
+    "q": "Where should server data live on the client?"
+   },
+   {
+    "a": "Virtualise it (render only visible rows), paginate or load it incrementally, give each item a stable key, and keep each row cheap to render.",
+    "q": "How do you handle a 10,000-item list?"
+   }
+  ],
+  "pattern": "Prep for Thursday",
+  "readMins": 4,
+  "reading": [
+   "Every frontend design round follows the same shape. Use it as a checklist out loud, so the interviewer can follow your thinking. Amazon scores you on usability, performance, user experience, accessibility, security and scalability.",
+   "**1. Requirements (5 min).** Ask before you draw. Functional: what must users do? Non-functional: devices, slow networks, number of users, real-time or not, SEO, accessibility, languages. Agree on the scope: \"I'll focus on the feed and posting, not settings.\"",
+   "**2. Components (10 min).** Draw the component tree: page → sections → reusable pieces. Name what each one owns, and which components are shared.",
+   "**3. Data and state (10 min).** Draw the data model (the main entities and their fields). Decide where state lives: server cache (React Query style), global client state, or local component state. Keep server data out of global stores where you can.",
+   "**4. API (5 min).** Define the calls: the endpoint, the request, and the response shape. Cover pagination (cursor-based over offset for feeds), error shapes, and REST vs GraphQL, with a reason.",
+   "**5. Performance (10 min).** Rendering: CSR vs SSR vs static. Then code splitting, lazy loading, image sizing and formats, a CDN, caching headers, list virtualisation, and debounce/throttle on inputs. Name the Core Web Vitals: LCP, INP and CLS.",
+   "**6. Accessibility, security and the rest (5 min).** Accessibility: keyboard navigation, focus management, ARIA roles, colour contrast. Security: XSS (escape output, CSP), CSRF tokens, auth tokens kept out of localStorage. Also offline behaviour, error states, analytics and internationalisation.",
+   "**Habit:** after each part, say one trade-off out loud: \"Cursor pagination is more stable when items are inserted, but you can't jump to page 10.\" Trade-offs are what separate an SDE II answer from a junior one."
+  ],
+  "title": "Frontend system design: the framework",
+  "type": "system-design"
+ },
+ {
+  "id": "bh-16-lps",
+  "date": "2026-12-23",
+  "followups": [
+   {
+    "a": "Customer Obsession, Ownership, Dive Deep, Deliver Results, Earn Trust and Have Backbone are asked in almost every loop. Prepare at least one strong story for each.",
+    "q": "Which principles come up most in Amazon interviews?"
+   },
+   {
+    "a": "Yes, but tell it from a different angle each time, and don't reuse the same story with the same interviewer. Eight strong stories can cover all 16.",
+    "q": "Can one story cover several principles?"
+   }
+  ],
+  "pattern": "Read daily until the loop",
+  "readMins": 4,
+  "reading": [
+   "Every Amazon interviewer scores you on a few of these, in every round, including the coding ones. For each principle, know what it means in one line and which of your stories proves it.",
+   "**1. Customer Obsession.** Start from the customer and work backwards. *Your story:* the accordion fix, where users were waiting 3–4 s.",
+   "**2. Ownership.** Act for the long term; never say \"that's not my job\". *Your story:* the dashboard load from 3.5 s to 1 s.",
+   "**3. Invent and Simplify.** Find simpler ways to do things. *Your story:* AI Mock Interviewer.",
+   "**4. Are Right, A Lot.** Good judgment; look for views that challenge yours. *Your story:* React Compiler Lab, when you doubted the search number.",
+   "**5. Learn and Be Curious.** Keep learning, and explore new ideas. *Your story:* building the compiler benchmark.",
+   "**6. Hire and Develop the Best.** Raise the bar on talent and coach others. *Story to find:* a time you mentored or helped a colleague.",
+   "**7. Insist on the Highest Standards.** Keep raising the bar and fix defects properly. *Your story:* adding the lint check after the LinkedIn comment.",
+   "**8. Think Big.** Bold direction that inspires results. *Story to find:* a bigger idea you pushed for.",
+   "**9. Bias for Action.** Speed matters; many decisions can be reversed. *Your story:* switching the interviewer to Gemini the same day the gateway blocked you.",
+   "**10. Frugality.** Do more with less. *Your story:* the same Gemini switch: free tier instead of a paid gateway.",
+   "**11. Earn Trust.** Listen, be candid, admit mistakes. *Your story:* replying \"you're right\" to the comment and fixing it publicly.",
+   "**12. Dive Deep.** Stay close to the details; check when numbers don't add up. *Your story:* tracing the slowdown to `Intl.NumberFormat`.",
+   "**13. Have Backbone; Disagree and Commit.** Challenge respectfully, then commit fully once decided. *Story to find:* a disagreement with a teammate or manager.",
+   "**14. Deliver Results.** Hit the key inputs, on time and at quality. *Your story:* any fix with a before/after number.",
+   "**15. Strive to be Earth's Best Employer.** Make work better for the people around you. *Story to find:* making your team's work easier or safer.",
+   "**16. Success and Scale Bring Broad Responsibility.** Consider the wider effects of what you build. *Story to find:* accessibility, privacy or security work.",
+   "**Gaps to fill:** 6, 8, 13, 15 and 16 need stories from your own experience. A failure story (it also covers Ownership and Earn Trust) is asked in almost every loop."
+  ],
+  "title": "Amazon's 16 Leadership Principles",
+  "type": "behavioural"
+ },
+ {
+  "id": "bh-star-accordion",
+  "date": "2026-12-23",
+  "followups": [
+   {
+    "a": "Have a before/after measurement with the same steps, on the same device, in a production build, and say that nothing else changed in that release.",
+    "q": "How do you know it was your change that fixed it?"
+   },
+   {
+    "a": "Have one honest answer ready, such as adding a performance budget or test so it can't regress, or measuring earlier.",
+    "q": "What would you do differently?"
+   },
+   {
+    "a": "Name a reaction you actually got: who noticed, what they said, or what changed for users.",
+    "q": "What did your manager or team think?"
+   },
+   {
+    "a": "Usually finding the real cause. Describe one wrong guess you ruled out before the real fix.",
+    "q": "What was the hardest part?"
+   }
+  ],
+  "pattern": "Customer Obsession · Dive Deep · Deliver Results",
+  "readMins": 3,
+  "reading": [
+   "**STAR+L** = Situation, Task, Action, Result, Learning. Aim for about 2 minutes. Most of the time goes on Action, and every Action line starts with \"I\", not \"we\".",
+   "**Situation (1 line):** a data-heavy section where opening an accordion took 3–4 seconds. *Fill in: which product area (described generically, because of the NDA) and who was affected.*",
+   "**Task (1 line):** *your goal, and whether someone asked or you took it on yourself.*",
+   "**Action (3–4 lines):** *I measured it with… / I found the cause was… / I changed… / I checked nothing broke by…*",
+   "**Result:** from 3–4 s to about 1 s. *Add any other numbers, and who noticed.*",
+   "**Learning (1 line):** *what you do differently now.*",
+   "**Delivery tips.** Say the number in the first 20 seconds, then explain how you got there. Keep client details generic. Stop after the Learning and let them ask; follow-ups are where you score."
+  ],
+  "title": "STAR story: the accordion fix (3–4 s → ~1 s)",
+  "type": "behavioural"
  }
 ]
