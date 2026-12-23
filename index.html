@@ -4,21 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Commute Revise</title>
-<meta name="claude:search" content="A phone-first revision app for daily interview prep. It shows the flashcards due today one at a time, flips them on tap, can read them aloud, and schedules each card again with spaced repetition after you rate it Again, Hard or Easy. A card log groups every card by day and topic, with search. Similar to Anki or a Leitner box.">
+<meta name="claude:search" content="A phone-first daily learning log for interview prep, made for revising on the commute. LeetCode entries show the submitted code, the algorithm in plain words, time and space complexity and likely follow-up questions; system design and frontend entries are short 2 to 4 minute reads. It can read entries aloud and reminds you when each one is due for revision.">
 <meta name="theme-color" content="#ff4a1c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff4a1c'/%3E%3Cpath d='M18 20h28v6H18zm0 10h20v6H18zm0 10h24v6H18z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f4efec);--soft:light-dark(#5c5c5c,#b4aaa5);--line:light-dark(#e4e1df,#2e2522);--card:light-dark(#fff,#1c1513);--acc:#ff4a1c;--acc-ink:#fff;--good:light-dark(#0f7a3d,#4fd18b)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f4efec);--soft:light-dark(#5c5c5c,#b4aaa5);--line:light-dark(#e4e1df,#2e2522);--card:light-dark(#fff,#1c1513);--tint:light-dark(#f6f3f1,#0b0807);--acc:#ff4a1c;--acc-ink:#fff}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
 h1,h2,.big{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.05;margin:0}
-button{font:inherit;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-pre{overflow-x:auto;background:light-dark(#f5f3f2,#0b0807);border-radius:10px;padding:12px;font-size:13.5px;margin:12px 0 0}code{overflow-wrap:anywhere;font-size:.92em}p code,.a code,summary code{background:light-dark(#f2efed,#2a201d);padding:1px 5px;border-radius:5px}
+button{font:inherit;font-size:15px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 16px;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:inherit}
+pre{white-space:pre-wrap;overflow-x:auto;background:var(--tint);border-radius:12px;padding:14px;font-size:13.5px;line-height:1.5;margin:0}code{font-size:.9em;overflow-wrap:anywhere}
+p code,li code,summary code{background:var(--tint);padding:1px 5px;border-radius:5px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -26,272 +28,202 @@ pre{overflow-x:auto;background:light-dark(#f5f3f2,#0b0807);border-radius:10px;pa
 
 <style>
 header{background:var(--acc);color:var(--acc-ink);padding:20px 16px 18px}
-header .in{max-width:640px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+header .in{max-width:680px;margin:0 auto;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 header h1{font-size:clamp(32px,9vw,44px)}
 header p{margin:4px 0 0;font-size:14px;opacity:.92}
-#streak{text-align:end;font-size:13px;line-height:1.2}
-#streak b{display:block;font-family:"Sofia Sans Condensed",sans-serif;font-size:34px}
+#due{text-align:end;font-size:13px;line-height:1.2;flex:none}
+#due b{display:block;font-family:"Sofia Sans Condensed",sans-serif;font-size:36px}
 nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
-nav .in{max-width:640px;margin:0 auto;display:flex}
-nav button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--soft);border-bottom:3px solid transparent}
+nav .in{max-width:680px;margin:0 auto;display:flex}
+nav button{flex:1;border:0;border-radius:0;background:none;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;padding:0 6px}
 nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
-main{max-width:640px;margin:0 auto;padding:16px}
+nav small{font-weight:400}
+main{max-width:680px;margin:0 auto;padding:16px}
 </style>
 <header><div class="in">
-  <div><h1>Commute Revise</h1><p id="sub">Loading your cards…</p></div>
-  <div id="streak"><b>0</b>day streak</div>
+  <div><h1>Commute Revise</h1><p id="sub">Loading…</p></div>
+  <div id="due"><b>0</b>to revise today</div>
 </div></header>
 <nav><div class="in" role="tablist">
-  <button role="tab" id="t-today" aria-selected="true">Today</button>
-  <button role="tab" id="t-log" aria-selected="false">All cards</button>
-  <button role="tab" id="t-stats" aria-selected="false">Progress</button>
+  <button role="tab" data-t="leetcode" aria-selected="true">LeetCode <small id="n-leetcode"></small></button>
+  <button role="tab" data-t="system-design" aria-selected="false">System design <small id="n-system-design"></small></button>
+  <button role="tab" data-t="frontend" aria-selected="false">Frontend <small id="n-frontend"></small></button>
 </div></nav>
 
 <style>
-#today .top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
-#count{font-size:14px;color:var(--soft)}
-.flash{background:var(--card);border:1px solid var(--line);border-radius:18px;min-height:52vh;padding:20px;display:flex;flex-direction:column;cursor:pointer}
-.flash .meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--soft)}
-.tag{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
-.tag.trap{border-color:var(--acc);color:var(--acc)}
-.flash .q{font-size:clamp(22px,6vw,28px);font-weight:600;line-height:1.25;margin:18px 0 0}
-.flash .a{margin-top:16px;padding-top:16px;border-top:2px solid var(--acc);font-size:17px;white-space:pre-line}
-.flash .hint{margin-top:auto;padding-top:16px;font-size:13px;color:var(--soft);text-align:center}
-.rate{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
-.rate button{min-height:56px;font-weight:600}
-.rate .again{border-color:var(--acc);color:var(--acc)}
-.rate .easy{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.rate small{display:block;font-weight:400;font-size:12px;opacity:.8}
-#listen[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.done{text-align:center;padding:48px 16px}
-.done .big{font-size:52px;color:var(--acc)}
+.item{display:block;width:100%;text-align:start;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px 16px;margin-top:10px;min-height:0}
+.item .row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.item b{font-size:17px}
+.item span{font-size:13px;color:var(--soft);flex:none}
+.item .tags{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--soft)}
+.tag.due{border-color:var(--acc);color:var(--acc);font-weight:600}
+.dayh{font-size:22px;margin-top:22px}
+.empty{color:var(--soft);padding:32px 4px;text-align:center}
 </style>
 <main>
-<section id="today">
-  <div class="top"><span id="count"></span><button id="listen" aria-pressed="false">Listen</button></div>
-  <div id="stage"></div>
-</section>
+<section id="list"></section>
 
 <style>
-#log input{width:100%;font:inherit;font-size:16px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
-.day{margin-top:20px}
-.day h2{font-size:24px;margin-bottom:8px}
-details.row{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:8px}
-details.row summary{padding:12px 14px;cursor:pointer;display:flex;gap:10px;justify-content:space-between;align-items:baseline}
-details.row summary span:last-child{font-size:12px;color:var(--soft);flex:none}
-details.row div{padding:0 14px 14px;white-space:pre-line}
+#detail[hidden]{display:none}
+.back{border:0;background:none;padding:0;color:var(--soft);min-height:44px}
+#detail h2{font-size:clamp(30px,8vw,40px);margin-top:6px}
+#detail .sub{color:var(--soft);font-size:14px;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sec{margin-top:24px}
+.sec h3{font-size:13px;color:var(--soft);font-weight:600;margin:0 0 8px}
+.cx{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cx div{border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cx b{display:block;font-family:"Sofia Sans Condensed",sans-serif;font-size:28px;line-height:1.1}
+.cx span{font-size:13px;color:var(--soft)}
+ol.steps{margin:0;padding-inline-start:22px}ol.steps li{margin-top:6px}
+.fu details{border:1px solid var(--line);border-radius:12px;margin-top:8px;background:var(--card)}
+.fu summary{padding:12px 14px;cursor:pointer;font-weight:600}
+.fu details p{margin:0;padding:0 14px 14px}
+ul.mis{margin:0;padding-inline-start:20px}ul.mis li{margin-top:6px}
+.read p{margin:0 0 14px}
+.note{font-size:13px;color:var(--soft);margin-top:8px}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));display:flex;gap:8px;margin-top:24px;border-top:1px solid var(--line)}
+.bar button{flex:1;font-weight:600;padding:0 8px}
+.bar .ok{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#listen[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 </style>
-<section id="log" hidden>
-  <input id="q" type="search" placeholder="Search cards" aria-label="Search cards">
-  <div id="days"></div>
-</section>
-
-<style>
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.kpi{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
-.kpi .big{font-size:40px}
-.kpi span{font-size:13px;color:var(--soft)}
-.bars{margin-top:20px}
-.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;margin-top:10px;font-size:14px}
-.bar i{display:block;height:14px;border-radius:7px;background:var(--acc)}
-.bar em{font-style:normal;color:var(--soft);text-align:end}
-#weak{margin-top:20px;padding:14px;border-left:4px solid var(--acc);background:var(--card)}
-#note{font-size:13px;color:var(--soft);margin-top:24px}
-</style>
-<section id="stats" hidden>
-  <div class="kpis">
-    <div class="kpi"><div class="big" id="k-total">0</div><span>cards</span></div>
-    <div class="kpi"><div class="big" id="k-due">0</div><span>due today</span></div>
-    <div class="kpi"><div class="big" id="k-known">0</div><span>well known</span></div>
-  </div>
-  <h2 style="font-size:24px;margin-top:24px">Cards by topic</h2>
-  <div class="bars" id="bars"></div>
-  <div id="weak"></div>
-  <p id="note"></p>
-</section>
+<section id="detail" hidden></section>
 </main>
 
 <script>
 {
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+const md = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>');
 const pad = n => String(n).padStart(2, '0');
 const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
 const addDays = (iso, n) => { const [y,m,d] = iso.split('-').map(Number); const t = new Date(y, m-1, d+n); return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`; };
 const nice = iso => { const [y,m,d] = iso.split('-').map(Number); return new Date(y, m-1, d).toLocaleDateString(undefined, {weekday:'short', day:'numeric', month:'short'}); };
-const STEPS = [1, 3, 7, 21, 60];            // days until next review, by box
+const STEPS = [1, 3, 7, 21, 60];   // days to the next revision after each "Revised"
 const store = {
   get(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
+const LABEL = {'leetcode': 'LeetCode', 'system-design': 'System design', 'frontend': 'Frontend'};
+const EMPTY = {'leetcode': 'Problems you solve appear here after each study session.', 'system-design': 'System design topics appear here after a design session.', 'frontend': 'Frontend topics appear here after a frontend session.'};
 
-let cards = store.get('cr.cards', []);
-let reviews = store.get('cr.reviews', {});
-let queue = [], current = null, flipped = false, listening = false, db = null;
+let entries = store.get('cr.entries', []);
+let reviews = store.get('cr.rev', {});
+let tab = 'leetcode', open = null, db = null, listening = false;
 
-// ---------- data: Claude artifact database when present, else cards.json + this browser ----------
-const isArtifact = !!(window.claude && window.claude.use);
+// ---------- data: Claude artifact database when present, else entries.json + this browser ----------
+const inClaude = () => !!(window.claude && window.claude.use);
 async function loadStatic() {
   try {
-    const r = await fetch('cards.json', {cache: 'no-cache'});
-    if (r.ok) { cards = await r.json(); store.set('cr.cards', cards); render(); return; }
-  } catch { /* offline: cached cards stay */ }
-  if (window.claude && window.claude.use) { loadDb(); return; }   // inside Claude after all
+    const r = await fetch('entries.json', {cache: 'no-cache'});
+    if (r.ok) { entries = await r.json(); store.set('cr.entries', entries); render(); return; }
+  } catch {}
+  if (inClaude()) return loadDb();
   render();
 }
 async function loadDb() {
-  const timer = setTimeout(() => { if (!cards.length) $('sub').textContent = 'Still connecting… showing saved cards.'; }, 10000);
+  const t = setTimeout(() => { if (!entries.length) $('sub').textContent = 'Still connecting…'; }, 10000);
   db = await window.claude.use('db');
-  if (!db) { clearTimeout(timer); $('sub').textContent = 'Sign in to Claude to load your cards.'; return; }
-  db.collection('cards').onSnapshot(snap => {
-    clearTimeout(timer);
-    cards = snap.docs.map(d => ({id: d.id, ...d.data()}));
-    store.set('cr.cards', cards); render();
-  }, () => { clearTimeout(timer); $('sub').textContent = 'Could not load cards. Showing saved ones.'; });
-  db.collection('reviews').onSnapshot(snap => {
-    if (snap.metadata && snap.metadata.fromCache && !snap.docs.length) return;
-    const r = {}; snap.docs.forEach(d => r[d.id] = d.data());
-    reviews = r; store.set('cr.reviews', reviews); render();
+  if (!db) { clearTimeout(t); $('sub').textContent = 'Sign in to Claude to load your entries.'; return; }
+  db.collection('entries').onSnapshot(s => { clearTimeout(t); entries = s.docs.map(d => ({id: d.id, ...d.data()})); store.set('cr.entries', entries); render(); },
+    () => { clearTimeout(t); $('sub').textContent = 'Could not load. Showing saved entries.'; });
+  db.collection('revisions').onSnapshot(s => {
+    if (s.metadata && s.metadata.fromCache && !s.docs.length) return;
+    const r = {}; s.docs.forEach(d => r[d.id] = d.data()); reviews = r; store.set('cr.rev', reviews); render();
   }, () => {});
 }
-function saveReview(id, state) {
-  reviews = {...reviews, [id]: state};
-  store.set('cr.reviews', reviews);
-  if (db) db.doc('reviews/' + id).set(state).catch(() => {});
-}
+function saveRev(id, v) { reviews = {...reviews, [id]: v}; store.set('cr.rev', reviews); if (db) db.doc('revisions/' + id).set(v).catch(() => {}); }
 
-// ---------- scheduling ----------
-const dueOf = c => reviews[c.id]?.due ?? c.date ?? today();
-const isDue = c => dueOf(c) <= today();
-function buildQueue() {
-  const t = {trap: 0, pattern: 1, habit: 2};
-  queue = cards.filter(isDue).sort((a, b) => dueOf(a).localeCompare(dueOf(b)) || (t[a.kind] ?? 3) - (t[b.kind] ?? 3));
-}
-function rate(kind) {
-  if (!current) return;
-  const r = reviews[current.id] ?? {box: 0, seen: 0};
-  let box = r.box ?? 0;
-  if (kind === 'again') box = 0; else if (kind === 'easy') box = Math.min(box + 1, STEPS.length - 1);
-  const due = addDays(today(), kind === 'hard' ? 1 : STEPS[box]);
-  saveReview(current.id, {box, due, seen: (r.seen ?? 0) + 1, last: today()});
-  const days = store.get('cr.days', []); if (!days.includes(today())) { days.push(today()); store.set('cr.days', days); }
-  header();
-  queue.shift();
-  if (kind === 'again') queue.push(current);   // see it again before the ride ends
-  next();
-}
+const dueOf = e => reviews[e.id]?.due ?? e.date;
+const isDue = e => dueOf(e) <= today();
 
-// ---------- today ----------
-function cardHtml(c) {
-  return `<div class="meta"><span class="tag">${esc(c.topic)}</span>${c.kind === 'trap' ? '<span class="tag trap">Trap</span>' : ''}<span>${esc(nice(c.date))}</span></div>
-    <p class="q">${md(c.q)}</p>
-    ${flipped ? `<div class="a">${md(c.a)}${c.code ? `<pre><code>${esc(c.code)}</code></pre>` : ''}</div>` : ''}
-    <div class="hint">${flipped ? '' : 'Tap to show the answer'}</div>`;
+// ---------- list ----------
+function drawList() {
+  const list = entries.filter(e => e.type === tab).sort((a, b) => (isDue(b) - isDue(a)) || b.date.localeCompare(a.date));
+  if (!list.length) { $('list').innerHTML = `<p class="empty">${EMPTY[tab]}</p>`; return; }
+  const dueList = list.filter(isDue), rest = list.filter(e => !isDue(e));
+  const item = e => `<button class="item" data-id="${esc(e.id)}"><div class="row"><b>${esc(e.title)}</b><span>${esc(nice(e.date))}</span></div>
+    <div class="tags">${isDue(e) ? '<span class="tag due">Revise today</span>' : `<span class="tag">Next: ${esc(nice(dueOf(e)))}</span>`}${e.difficulty ? `<span class="tag">${esc(e.difficulty)}</span>` : ''}${e.pattern ? `<span class="tag">${esc(e.pattern)}</span>` : ''}${e.readMins ? `<span class="tag">${esc(e.readMins)} min read</span>` : ''}</div></button>`;
+  $('list').innerHTML = (dueList.length ? `<h2 class="dayh">Revise today</h2>${dueList.map(item).join('')}` : '')
+    + (rest.length ? `<h2 class="dayh">Coming up</h2>${rest.map(item).join('')}` : '');
 }
-function next() {
-  current = queue[0] ?? null; flipped = false;
-  const left = queue.length;
-  $('count').textContent = left ? `${left} card${left > 1 ? 's' : ''} left today` : '';
-  if (!current) {
-    $('stage').innerHTML = `<div class="done"><div class="big">All done</div><p>${cards.length ? 'Nothing else is due today. New cards arrive after each study session.' : 'No cards yet.'}</p></div>`;
-    stopSpeech(); return;
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) openEntry(b.dataset.id); });
+
+// ---------- detail ----------
+const fuHtml = e => e.followups?.length ? `<div class="sec fu"><h3>Interview follow-up questions</h3>${e.followups.map(f => `<details><summary>${md(f.q)}</summary><p>${md(f.a)}</p></details>`).join('')}</div>` : '';
+function detailHtml(e) {
+  const head = `<button class="back" id="back">← ${LABEL[e.type]}</button>
+    <h2>${esc(e.title)}</h2>
+    <div class="sub"><span>${esc(nice(e.date))}</span>${e.difficulty ? `<span class="tag">${esc(e.difficulty)}</span>` : ''}${e.pattern ? `<span class="tag">${esc(e.pattern)}</span>` : ''}${e.readMins ? `<span class="tag">${esc(e.readMins)} min read</span>` : ''}${/^https:\/\//.test(e.url || '') ? `<a href="${esc(e.url)}">Open problem</a>` : ''}</div>`;
+  let body;
+  if (e.type === 'leetcode') {
+    body = `
+    <div class="sec"><h3>Algorithm, in plain words</h3><ol class="steps">${(e.algorithm || []).map(s => `<li>${md(s)}</li>`).join('')}</ol></div>
+    <div class="sec"><h3>Complexity</h3><div class="cx"><div><b>${esc(e.time)}</b><span>time</span></div><div><b>${esc(e.space)}</b><span>space</span></div></div>${e.complexityWhy ? `<p class="note">${md(e.complexityWhy)}</p>` : ''}</div>
+    <div class="sec"><h3>${esc(e.codeLabel || 'Code I submitted')}</h3><pre><code>${esc(e.code)}</code></pre>${e.codeNote ? `<p class="note">${md(e.codeNote)}</p>` : ''}</div>
+    ${e.mistakes?.length ? `<div class="sec"><h3>Mistakes I made</h3><ul class="mis">${e.mistakes.map(s => `<li>${md(s)}</li>`).join('')}</ul></div>` : ''}
+    ${fuHtml(e)}`;
+  } else {
+    body = `<div class="sec read">${(e.reading || []).map(p => `<p>${md(p)}</p>`).join('')}</div>${fuHtml(e)}`;
   }
-  drawCard();
-  if (listening) speakCard();
+  const box = reviews[e.id]?.box ?? -1, nextIn = STEPS[Math.min(box + 1, STEPS.length - 1)];
+  return head + body + `<div class="bar"><button id="listen" aria-pressed="${listening}">${listening ? 'Stop' : 'Listen'}</button><button id="again">Again tomorrow</button><button class="ok" id="done">Revised · ${nextIn}d</button></div>`;
 }
-function drawCard() {
-  $('stage').innerHTML = `<div class="flash" id="flash" role="button" tabindex="0" aria-label="Flip card">${cardHtml(current)}</div>
-    ${flipped ? `<div class="rate">
-      <button class="again" data-r="again">Again<small>later today</small></button>
-      <button data-r="hard">Hard<small>tomorrow</small></button>
-      <button class="easy" data-r="easy">Easy<small>in ${STEPS[Math.min((reviews[current.id]?.box ?? 0) + 1, STEPS.length - 1)]} days</small></button></div>` : ''}`;
+function openEntry(id) {
+  open = entries.find(e => e.id === id); if (!open) return;
+  $('list').hidden = true; $('detail').hidden = false; $('detail').innerHTML = detailHtml(open); scrollTo(0, 0);
 }
-function flip() { if (!current || flipped) return; flipped = true; drawCard(); }
-$('stage').addEventListener('click', e => {
-  const b = e.target.closest('[data-r]'); if (b) { rate(b.dataset.r); return; }
-  if (e.target.closest('#flash')) flip();
-});
-document.addEventListener('keydown', e => {
-  if ($('today').hidden || e.target.matches('input')) return;
-  if (e.key === ' ' || e.key === 'Enter') { if (!flipped) { e.preventDefault(); flip(); } }
-  else if (flipped && e.key === '1') rate('again'); else if (flipped && e.key === '2') rate('hard'); else if (flipped && e.key === '3') rate('easy');
+function closeEntry() { stopSpeech(); listening = false; open = null; $('detail').hidden = true; $('list').hidden = false; render(); }
+$('detail').addEventListener('click', ev => {
+  const id = ev.target.closest('button')?.id;
+  if (id === 'back') closeEntry();
+  if (id === 'done' || id === 'again') {
+    const r = reviews[open.id] ?? {box: -1, count: 0};
+    const box = id === 'done' ? Math.min((r.box ?? -1) + 1, STEPS.length - 1) : 0;
+    saveRev(open.id, {box, due: addDays(today(), id === 'done' ? STEPS[box] : 1), count: (r.count ?? 0) + 1, last: today()});
+    closeEntry();
+  }
+  if (id === 'listen') toggleListen();
 });
 
-// ---------- listen mode: reads the question, pauses, reads the answer ----------
+// ---------- listen: reads everything except the code ----------
 const synth = window.speechSynthesis;
-function say(text) { return new Promise(res => { if (!synth) return res(); const u = new SpeechSynthesisUtterance(text); u.rate = 1; u.onend = u.onerror = res; synth.speak(u); }); }
+const plain = s => String(s ?? '').replace(/[`*]/g, '').replace(/O\(([^)]+)\)/g, 'O of $1').replace(/²/g, ' squared').replace(/³/g, ' cubed');
+function speechText(e) {
+  const fu = (e.followups || []).flatMap(f => [f.q, f.a]);
+  if (e.type === 'leetcode') return [e.title, 'Algorithm.', ...(e.algorithm || []), `Time: ${e.time}. Space: ${e.space}.`, e.complexityWhy,
+    ...(e.mistakes?.length ? ['Mistakes to avoid.', ...e.mistakes] : []), ...(fu.length ? ['Follow-up questions.', ...fu] : [])].filter(Boolean).map(plain);
+  return [e.title, ...(e.reading || []), ...(fu.length ? ['Follow-up questions.', ...fu] : [])].map(plain);
+}
 function stopSpeech() { try { synth && synth.cancel(); } catch {} }
-async function speakCard() {
-  const c = current; stopSpeech();
-  await say(c.q); if (!listening || current !== c) return;
-  await new Promise(r => setTimeout(r, 4000)); if (!listening || current !== c) return;
-  flipped = true; drawCard();
-  await say(c.a.replace(/[`*]/g, ''));
-}
-$('listen').addEventListener('click', () => {
-  if (!synth) { $('count').textContent = 'This browser cannot read aloud.'; return; }
-  listening = !listening; $('listen').setAttribute('aria-pressed', listening);
-  $('listen').textContent = listening ? 'Stop' : 'Listen';
-  if (listening && current) speakCard(); else stopSpeech();
-});
-
-// ---------- all cards ----------
-function drawLog() {
-  const term = $('q').value.trim().toLowerCase();
-  const list = cards.filter(c => !term || [c.q, c.a, c.topic, c.code].join(' ').toLowerCase().includes(term));
-  const byDay = {}; list.forEach(c => (byDay[c.date] ??= []).push(c));
-  const days = Object.keys(byDay).sort().reverse();
-  $('days').innerHTML = days.length ? days.map(d => `<div class="day"><h2>${esc(nice(d))}</h2>${byDay[d].map(c =>
-    `<details class="row"><summary><span>${md(c.q)}</span><span>${esc(c.topic)}${c.kind === 'trap' ? ' · trap' : ''}</span></summary><div>${md(c.a)}${c.code ? `<pre><code>${esc(c.code)}</code></pre>` : ''}</div></details>`).join('')}</div>`).join('')
-    : '<p class="done">No cards match.</p>';
-}
-$('q').addEventListener('input', drawLog);
-
-// ---------- progress ----------
-function streak() {
-  const days = new Set([...store.get('cr.days', []), ...Object.values(reviews).map(r => r.last).filter(Boolean)]);
-  let n = 0, d = today(); if (!days.has(d)) d = addDays(d, -1);
-  while (days.has(d)) { n++; d = addDays(d, -1); }
-  return n;
-}
-function drawStats() {
-  $('k-total').textContent = cards.length;
-  $('k-due').textContent = cards.filter(isDue).length;
-  $('k-known').textContent = cards.filter(c => (reviews[c.id]?.box ?? 0) >= 2).length;
-  const topics = {}; cards.forEach(c => (topics[c.topic] ??= {n: 0, again: 0}).n++);
-  cards.forEach(c => { if ((reviews[c.id]?.box ?? 1) === 0 && reviews[c.id]) topics[c.topic].again++; });
-  const max = Math.max(1, ...Object.values(topics).map(t => t.n));
-  $('bars').innerHTML = Object.entries(topics).sort((a, b) => b[1].n - a[1].n).map(([k, t]) =>
-    `<div class="bar"><span>${esc(k)}</span><i style="width:${t.n / max * 100}%"></i><em>${t.n}</em></div>`).join('');
-  const weak = Object.entries(topics).filter(([, t]) => t.again).sort((a, b) => b[1].again - a[1].again)[0];
-  $('weak').innerHTML = weak ? `<b>Weakest right now: ${esc(weak[0])}.</b> ${weak[1].again} card${weak[1].again > 1 ? 's' : ''} rated Again. Start your next study block there.`
-    : 'Rate a few cards and your weakest topic shows up here.';
-  $('note').textContent = isArtifact ? 'Cards are added by Claude after each study session. Your ratings are saved to this app.' : 'Cards update when Claude pushes new ones. Your ratings stay on this device.';
+function toggleListen() {
+  if (!synth) { $('listen').textContent = 'Not supported'; return; }
+  listening = !listening;
+  $('listen').setAttribute('aria-pressed', listening); $('listen').textContent = listening ? 'Stop' : 'Listen';
+  stopSpeech(); if (!listening) return;
+  const parts = speechText(open), me = open;
+  const go = i => {
+    if (!listening || open !== me || i >= parts.length) { listening = false; const b = $('listen'); if (b) { b.textContent = 'Listen'; b.setAttribute('aria-pressed', false); } return; }
+    const u = new SpeechSynthesisUtterance(parts[i]); u.onend = () => go(i + 1); u.onerror = () => go(parts.length); synth.speak(u);
+  };
+  go(0);
 }
 
 // ---------- shell ----------
-function header() {
-  const due = cards.filter(isDue).length;
-  $('sub').textContent = cards.length ? `${due} due today · ${cards.length} cards in total` : 'No cards yet.';
-  $('streak').innerHTML = `<b>${streak()}</b>day streak`;
-}
 function render() {
-  header();
-  if (!current || !queue.includes(current)) { buildQueue(); next(); }
-  else $('count').textContent = `${queue.length} card${queue.length > 1 ? 's' : ''} left today`;
-  if (!$('log').hidden) drawLog();
-  if (!$('stats').hidden) drawStats();
+  const due = entries.filter(isDue).length;
+  $('due').innerHTML = `<b>${due}</b>to revise today`;
+  $('sub').textContent = entries.length ? `${entries.length} entr${entries.length > 1 ? 'ies' : 'y'} · latest ${nice(entries.map(e => e.date).sort().at(-1))}` : 'No entries yet.';
+  Object.keys(LABEL).forEach(t => { const n = entries.filter(e => e.type === t).length; $('n-' + t).textContent = n ? `(${n})` : ''; });
+  if (!open) drawList();
 }
-const tabs = {today: 't-today', log: 't-log', stats: 't-stats'};
-function show(name) {
-  Object.entries(tabs).forEach(([s, t]) => { $(s).hidden = s !== name; $(t).setAttribute('aria-selected', s === name); });
-  if (name === 'log') drawLog(); if (name === 'stats') drawStats();
-}
-Object.entries(tabs).forEach(([s, t]) => $(t).addEventListener('click', () => show(s)));
+document.querySelectorAll('nav [data-t]').forEach(b => b.addEventListener('click', () => {
+  tab = b.dataset.t; document.querySelectorAll('nav [data-t]').forEach(x => x.setAttribute('aria-selected', x === b));
+  if (open) closeEntry(); else drawList();
+}));
 
 render();
-if (isArtifact) loadDb(); else {
+if (inClaude()) loadDb(); else {
   loadStatic();
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }

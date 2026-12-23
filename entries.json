@@ -1,0 +1,91 @@
+[
+ {
+  "id": "lc-128",
+  "type": "leetcode",
+  "date": "2026-12-23",
+  "title": "128. Longest Consecutive Sequence",
+  "difficulty": "Medium",
+  "pattern": "Hash set",
+  "url": "https://leetcode.com/problems/longest-consecutive-sequence/",
+  "algorithm": [
+   "Put every number into a Set, so checking \"is this number present?\" is instant.",
+   "Go through each number in the Set. If `num - 1` is also in the Set, skip it: it's in the middle of a sequence, not the start.",
+   "If `num - 1` is missing, `num` starts a sequence. Count forward while `num + 1`, `num + 2`, … are in the Set.",
+   "Keep the longest count you've seen and return it."
+  ],
+  "time": "O(n)",
+  "space": "O(n)",
+  "complexityWhy": "Each number is visited at most twice: once by the outer loop and at most once by a `while` walk, because walks only start at sequence beginnings and never overlap. The Set holds up to n numbers, so space is O(n), not O(1).",
+  "code": "var longestConsecutive = function (nums) {\n    let sequenceSet = new Set(nums);\n    let longestStreak = 0;\n    for (let num of sequenceSet) {\n        if (!sequenceSet.has(num - 1)) {\n            let currNum = num;\n            let currStreak = 1;\n            while (sequenceSet.has(currNum + 1)) {\n                currNum += 1;\n                currStreak += 1;\n            }\n            longestStreak = Math.max(currStreak, longestStreak)\n        }\n    }\n    return longestStreak\n};",
+  "mistakes": [
+   "Wrote `num + 1 in sequenceSet`. `in` checks object keys, not Set values, so it was always false. Use `.has()`.",
+   "The `while` checked `num + 1` but moved `currNum`, which would loop forever. The condition must follow the variable that moves.",
+   "Forgot to `return` the result; LeetCode only checks the return value.",
+   "Said space was O(1). The Set counts: O(n)."
+  ],
+  "followups": [
+   {
+    "q": "Can you do it without extra memory?",
+    "a": "Sort with `(a, b) => a - b`, then one pass: skip a number equal to the previous one, add 1 to the streak if it's previous + 1, otherwise reset to 1. Return 0 for an empty array. Time O(n log n), space O(1) extra, but it changes the input array."
+   },
+   {
+    "q": "Why loop over the Set instead of `nums`?",
+    "a": "With many duplicates, `nums` would repeat the same check many times. The Set has each value once."
+   },
+   {
+    "q": "Why isn't the nested `while` O(n²)?",
+    "a": "A walk only starts at a number with no `num - 1`, so each number is walked over by exactly one walk. Total work across all walks is at most n."
+   },
+   {
+    "q": "What if numbers arrive one at a time and you must report the longest run after each?",
+    "a": "Keep a Map from each run's endpoints to its length. When `x` arrives, look up the run ending at `x - 1` and the run starting at `x + 1`, join them, and update the two new endpoints. Each insert is O(1). Union-find also works."
+   }
+  ]
+ },
+ {
+  "id": "lc-15",
+  "type": "leetcode",
+  "date": "2026-12-23",
+  "title": "15. 3Sum",
+  "difficulty": "Medium",
+  "pattern": "Sort + two pointers",
+  "url": "https://leetcode.com/problems/3sum/",
+  "algorithm": [
+   "Sort the array, so you know which way to move to make a sum bigger or smaller.",
+   "Fix one number `nums[i]`. Skip it if it equals the previous one (it would give the same triplets). Stop once `nums[i] > 0`: nothing after it can bring the sum back to 0.",
+   "Put `left` just after `i` and `right` at the end. Add the three numbers.",
+   "Sum too small → move `left` right. Too big → move `right` left.",
+   "Sum is 0 → save the triplet, skip any equal values on both sides, then move both pointers inward."
+  ],
+  "time": "O(n²)",
+  "space": "O(1)",
+  "complexityWhy": "Sorting is O(n log n); for each of n fixed numbers the two pointers cross the rest once, O(n). Space is O(1) extra, not counting the output.",
+  "codeLabel": "Reference solution",
+  "code": "var threeSum = function (nums) {\n  nums.sort((a, b) => a - b);\n  const result = [];\n\n  for (let i = 0; i < nums.length - 2; i++) {\n    if (nums[i] > 0) break;\n    if (i > 0 && nums[i] === nums[i - 1]) continue;\n\n    let left = i + 1;\n    let right = nums.length - 1;\n\n    while (left < right) {\n      const sum = nums[i] + nums[left] + nums[right];\n      if (sum < 0) left++;\n      else if (sum > 0) right--;\n      else {\n        result.push([nums[i], nums[left], nums[right]]);\n        while (left < right && nums[left] === nums[left + 1]) left++;\n        while (left < right && nums[right] === nums[right - 1]) right--;\n        left++;\n        right--;\n      }\n    }\n  }\n  return result;\n};",
+  "codeNote": "You worked up to the brute force; this is the solution we went through. Rewrite it from memory on your next revision.",
+  "mistakes": [
+   "Checked only three neighbours `[i, i+1, i+2]`, which misses triplets that aren't next to each other.",
+   "Used a Set of arrays to remove duplicates. Arrays compare by reference, so `new Set([[1],[1]]).size` is 2. Skip equal values in the sorted array instead.",
+   "Started `k` at `length` (past the end) and stopped at `k > 2` instead of `k > j`.",
+   "Brute force with three loops is O(n³), about 4.5 billion steps at n = 3,000: it times out."
+  ],
+  "followups": [
+   {
+    "q": "Can you do it without sorting?",
+    "a": "For each `i`, use a hash set to find pairs that sum to `-nums[i]`. Still O(n²) time, but O(n) space, and removing duplicate triplets is messier: you'd need sorted string keys."
+   },
+   {
+    "q": "3Sum Closest: return the sum closest to a target.",
+    "a": "Same sort + two pointers. Track the best `|sum - target|` seen; move `left` or `right` by comparing `sum` with `target`. O(n²)."
+   },
+   {
+    "q": "4Sum, or kSum in general?",
+    "a": "Fix numbers one at a time (recursively) until two remain, then use two pointers. 4Sum is O(n³); kSum is O(n^(k-1)). Skip duplicates at every level."
+   },
+   {
+    "q": "Why is skipping duplicates better than a Set?",
+    "a": "In a sorted array, equal values sit together, so skipping them is O(1) per step with no extra memory, and the output is unique by construction."
+   }
+  ]
+ }
+]
