@@ -234,5 +234,166 @@
   ],
   "title": "STAR story: the accordion fix (3–4 s → ~1 s)",
   "type": "behavioural"
+ },
+ {
+  "id": "lc-11",
+  "algorithm": [
+   "Area between two lines = width × height, where width is the distance between their indexes and height is the shorter of the two: `(right - left) * Math.min(height[left], height[right])`.",
+   "Start with the widest container: `left` at the first line, `right` at the last.",
+   "Work out the area and keep the biggest one seen so far.",
+   "Move the pointer at the shorter line inward. Moving the taller one can never help: the shorter line still limits the height, and the width just got smaller.",
+   "Stop when the pointers meet."
+  ],
+  "code": "var maxArea = function (height) {\n    let max = 0;\n    let left = 0;\n    let right = height.length - 1;\n    while (left < right) {\n        let area = (right - left) * Math.min(height[left], height[right]);\n        max = Math.max(max, area);\n        if(height[right]>height[left]){\n            left++\n        }else{\n            right--\n        }\n    }\n    return max\n};",
+  "codeNote": "Your brute force, kept in comments in your file, was the O(n²) double loop. Say it out loud first in an interview, then give this version.",
+  "complexityWhy": "Each step moves one pointer inward, so the loop runs at most n − 1 times. Only a few variables, so O(1) space. The brute force checks every pair: O(n²), about 5 billion pairs at n = 100,000, which times out.",
+  "date": "2026-12-24",
+  "difficulty": "Medium",
+  "followups": [
+   {
+    "a": "When `height[left]` is shorter, every pair (left, k) with k < right has a smaller width and a height still capped at `height[left]`, so none can beat the area you just computed. You can drop `left` for good.",
+    "q": "Why is it safe to skip the pairs you never check?"
+   },
+   {
+    "a": "No. Any better container must use a line taller than both, strictly inside them, and you'll reach it whichever side you move, because neither current line can be part of a bigger pair.",
+    "q": "When the heights are equal, does it matter which pointer moves?"
+   },
+   {
+    "a": "Here you pick two lines and ignore the ones between them. In Trapping Rain Water every bar holds water based on the tallest bar on each side; it also uses two pointers, tracking leftMax and rightMax.",
+    "q": "How is this different from Trapping Rain Water (LeetCode 42)?"
+   },
+   {
+    "a": "Two loops over every pair, O(n²). At n = 100,000 that's about 5 billion area checks, far past the time limit.",
+    "q": "What's the brute force, and why is it too slow?"
+   }
+  ],
+  "mistakes": [
+   "Computed `max(height) * max(height)`: neither the width nor the limiting height. Area = (j − i) × min(height[i], height[j]).",
+   "Overwrote `max` each pass instead of comparing it with the current area.",
+   "Used `height[j] - height[i]` as the width. Width is the distance between indexes: `j - i`.",
+   "Kept the O(n²) loops and added the while loop after them, so it was still O(n²).",
+   "Always moved `left`, so `right` never left the last line. `[8,1,1,1,1,8,1]` returned 6 instead of 40.",
+   "Moved the taller line first (condition backwards). Always move the shorter one.",
+   "Said the two-pointer version was O(n²) time, O(n) space. It's O(n) time (one loop, pointers meet after n − 1 steps) and O(1) space (only a few variables). After optimising, recount the complexity; don't repeat the brute force's.",
+   "Explained skipping as \"water might spill\". The real reason: any pair that keeps the shorter line has less width and no more height, so it can't be bigger. Say it in one line."
+  ],
+  "pattern": "Two pointers",
+  "space": "O(1)",
+  "time": "O(n)",
+  "title": "11. Container With Most Water",
+  "type": "leetcode",
+  "url": "https://leetcode.com/problems/container-with-most-water/"
+ },
+ {
+  "id": "lc-49",
+  "algorithm": [
+   "Anagrams contain the same letters, so give each word a key that's identical for all its anagrams: sort its letters (\"eat\", \"tea\", \"ate\" → \"aet\").",
+   "Use a Map from key → array of words.",
+   "For each word: if the key isn't in the Map yet (`has`), create an array with the word; otherwise push the word onto the existing array.",
+   "Return the groups as an array of arrays: `[...map.values()]`."
+  ],
+  "code": "var groupAnagrams = function(strs) {\n    let wordMap = new Map();\n    const sortedLetters = strs.map(word => word.split('').sort().join(''));\n    for(let i = 0;i<sortedLetters.length;i++){\n        if(!wordMap.get(sortedLetters[i])){\n            wordMap.set(sortedLetters[i], [strs[i]])\n        }else{\n            wordMap.set(sortedLetters[i], [...wordMap.get(sortedLetters[i]), strs[i]])\n        }\n    }\n    return [...wordMap.values()]\n};",
+  "codeNote": "Passes. To improve: in the else branch, push onto `wordMap.get(key)` instead of copying the array (the Map holds a reference); check with `has()` instead of `!get()`; build each key inside one loop.",
+  "complexityWhy": "n words of up to k letters; sorting each word is k log k. The Map stores every word and every key, so space is the total number of characters, O(n · k), not O(n). With a 26-letter count key instead of sorting, time drops to O(n · k).",
+  "date": "2026-12-24",
+  "difficulty": "Medium",
+  "followups": [
+   {
+    "a": "Count letters in a 26-slot array: `count[ch.charCodeAt(0) - 97]++`, then key = `count.join('#')`. O(k) per word, O(n · k) total. The separator stops [1,11] and [11,1] both becoming \"111\".",
+    "q": "Can you build the key without sorting?"
+   },
+   {
+    "a": "Count key is faster for long words but only works for a fixed alphabet like a–z. Sorting works for any characters, including Unicode, and is simpler to write.",
+    "q": "Sorted key or count key: which would you choose?"
+   },
+   {
+    "a": "A Map has no inherited keys (an object has `constructor`, `__proto__` and so on), keeps insertion order, and has `has`, `get`, `set` and `size` built in. An object works here too, since the keys are strings.",
+    "q": "Why a Map rather than a plain object?"
+   },
+   {
+    "a": "Compare every pair of words to check whether they're anagrams: O(n² · k). The hash map turns that into one pass.",
+    "q": "What's the brute force?"
+   }
+  ],
+  "mistakes": [
+   "Used the word itself as the key, so every word got its own group. The key must be the same for all anagrams: sorted letters or letter counts.",
+   "Mixed `map.has()` with `map[key] = …`. Bracket assignment sets an object property, not a Map entry, so `has` was always false. Use `set` and `get` with a Map.",
+   "Returned the Map instead of an array of arrays. Use `[...map.values()]`.",
+   "Copied the whole array on every add (`[...arr, word]`). That's O(n²) if every word is an anagram; push onto the stored array instead.",
+   "Used `!map.get(key)` as the existence check. Works only because arrays are truthy; `has()` says what you mean.",
+   "Said space was O(n). The Map stores every word and key: O(n · k)."
+  ],
+  "pattern": "Hash map",
+  "space": "O(n · k)",
+  "time": "O(n · k log k)",
+  "title": "49. Group Anagrams",
+  "type": "leetcode",
+  "url": "https://leetcode.com/problems/group-anagrams/"
+ },
+ {
+  "id": "sd-comment-section",
+  "date": "2026-12-24",
+  "followups": [
+   {
+    "a": "Open a WebSocket or SSE connection per video while the section is visible. Don't insert new comments under the reader's eyes; show a \"5 new comments\" pill that loads them on tap, so the list doesn't jump.",
+    "q": "How would you add real-time new comments?"
+   },
+   {
+    "a": "Normalise the cache by comment id, so both places read one record. An optimistic update changes that record once.",
+    "q": "How do you keep the like count right when the same comment shows in two places?"
+   },
+   {
+    "a": "Only ever load pages via cursors, virtualise long lists, show an approximate count (\"2.1M\"), and lean on server-side ranking for Top. The client never holds them all.",
+    "q": "A video has 2 million comments. What changes?"
+   },
+   {
+    "a": "Render as text (React does this by default; never use dangerouslySetInnerHTML for user text). Sanitise on the server too, and set a Content Security Policy.",
+    "q": "How do you stop XSS in comments?"
+   }
+  ],
+  "pattern": "Framework practice",
+  "readMins": 4,
+  "reading": [
+   "**1. Requirements.** Functional: show comments under a video, post a comment, reply (YouTube nests one level: replies are flat under a top-level comment), like, sort by Top or Newest, \"load more\". Non-functional: thousands of comments on popular videos, fast first paint for the video (comments can load later), works on slow mobile networks, accessible by keyboard and screen reader. Ask: real-time updates, or refresh to see new ones? Assume new comments appear at the top for the poster only, and others see them on refresh.",
+   "**2. Components.** `CommentSection` (sort control, comment count) → `CommentComposer` (textarea, Post button) → `CommentList` → `CommentItem` (avatar, author, time, text, LikeButton, Reply button) → `ReplyThread` (\"View 12 replies\", lazy-loaded list of `CommentItem`, its own composer). `CommentItem` is reused for replies.",
+   "**3. Data and state.** Comment: `{ id, videoId, parentId | null, author: {id, name, avatarUrl}, text, createdAt, likeCount, likedByMe, replyCount }`. Server data (comments, replies) lives in a server cache keyed by `[videoId, sort, cursor]` and `[commentId, 'replies']`. Local state: the draft text, which threads are open. Normalise by id so liking a comment updates it everywhere it appears.",
+   "**4. API.** `GET /videos/:id/comments?sort=top&cursor=…&limit=20` → `{ items, nextCursor }`. `GET /comments/:id/replies?cursor=…`. `POST /videos/:id/comments { text, parentId? }` → the created comment. `PUT/DELETE /comments/:id/like`. Cursor pagination, because new comments shift offsets and would cause duplicates or gaps.",
+   "**5. Performance.** Load comments only when the section scrolls near the viewport (IntersectionObserver), so the video loads first. Fetch 20 at a time with infinite scroll or \"load more\". Load replies only when a thread is opened. Use **optimistic updates** for likes and new comments: show the change at once, and roll back with a message if the request fails. Virtualise the list if a user scrolls through thousands. Debounce nothing here; but disable Post while a request is in flight to stop double-posting.",
+   "**6. Accessibility and security.** Each comment is an `<article>` with the author and time as text; Like is a real `<button aria-pressed>`; \"View replies\" uses `aria-expanded`; after posting, move focus to the new comment or announce it with an `aria-live` region. Security: render comment text as **text, never HTML** (XSS); linkify URLs safely with `rel=\"nofollow noopener\"`; the server enforces length limits and rate limits; auth uses httpOnly cookies, not tokens in localStorage.",
+   "**Trade-offs to say out loud.** (1) Cursor vs offset: stable with new inserts, but no \"jump to page 10\". (2) Optimistic likes: instant feedback, but needs rollback. (3) Lazy-loading replies: faster first load, but an extra request when a thread opens. (4) Real-time via WebSocket vs refresh: live but costly at scale; polling or refresh is fine for comments."
+  ],
+  "title": "Design a YouTube-style comment section",
+  "type": "system-design"
+ },
+ {
+  "id": "bh-star-dashboard",
+  "date": "2026-12-24",
+  "followups": [
+   {
+    "a": "Tie it to the user: who waited, and how often. Ownership answers start from the customer's pain, not your curiosity.",
+    "q": "Why did you take this on if nobody asked?"
+   },
+   {
+    "a": "Explain the trade-off honestly: time-boxed, done between tasks, or agreed with your lead after showing the numbers.",
+    "q": "How did you prioritise it against your feature work?"
+   },
+   {
+    "a": "Name your guard: a performance test, a Lighthouse budget in CI, or monitoring. If there's none, say what you'd add.",
+    "q": "How do you know it hasn't regressed since?"
+   }
+  ],
+  "pattern": "Ownership · Insist on the Highest Standards",
+  "readMins": 3,
+  "reading": [
+   "Use it for \"Tell me about a time you went beyond your role\", \"a time you raised the bar\" or \"a time you improved performance\". Tell it from the **Ownership** angle, so it doesn't repeat the accordion story.",
+   "**Situation (1 line):** a dashboard that took 3.5 seconds to load. *Fill in: what the dashboard showed (described generically, because of the NDA) and who used it.*",
+   "**Task (1 line):** *was it assigned, or did you notice it and take it on yourself? \"Nobody had flagged it, but I saw…\" is the strongest Ownership opening.*",
+   "**Action (3–4 lines, each starting with \"I\"):** *I measured where the time went (which tool?) / I found the main cause was… / I changed… / I made sure it stays fast by… (a test, a budget, a monitor).*",
+   "**Result:** from 3.5 s to 1 s. *Add who noticed, and any other number (fewer requests, smaller bundle, fewer re-renders).*",
+   "**Learning (1 line):** *for example, \"I now measure before changing anything, and I set a performance budget so it can't slip back.\"*",
+   "**Tip:** the \"made sure it stays fast\" step is what turns a performance story into an *Insist on the Highest Standards* story. Have one real thing you did there."
+  ],
+  "title": "STAR story: dashboard load 3.5 s → 1 s",
+  "type": "behavioural"
  }
 ]
