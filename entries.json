@@ -395,5 +395,78 @@
   ],
   "title": "STAR story: dashboard load 3.5 s → 1 s",
   "type": "behavioural"
+ },
+ {
+  "id": "lc-238",
+  "algorithm": [
+   "`answer[i]` = (product of everything to the left of i) × (product of everything to the right of i). No division needed.",
+   "Left pass: keep a running `left = 1`. At each i, write `answer[i] = left`, then `left *= nums[i]`. Writing before multiplying is the key: `nums[i]` itself is left out.",
+   "Right pass, from the end: keep `right = 1`. At each i, `answer[i] *= right`, then `right *= nums[i]`.",
+   "Example `[1,2,3,4]`: left products `[1,1,2,6]`, right products `[24,12,4,1]`, multiplied → `[24,12,8,6]`."
+  ],
+  "code": "var productExceptSelf = function (nums) {\n    let n = nums.length;\n    let answer = new Array(n).fill(1);\n    let left = 1;\n    for (let i = 0; i < n; i++) {\n        answer[i] = left;\n        left *= nums[i]\n    }\n    let right = 1;\n    for (let i = n - 1; i >= 0; i--) {\n        answer[i] *= right;\n        right *= nums[i]\n    }\n    return answer\n};",
+  "codeNote": "Written in a timed mock (26 Dec) with no running. Correct and optimal.",
+  "complexityWhy": "Two separate passes, so O(n) time. Only `left` and `right` beyond the output array, so O(1) extra space, not counting the output. The brute force (nested loops, multiply all j ≠ i) is O(n²) time, O(1) extra: about 10 billion multiplications at n = 100,000.",
+  "date": "2026-12-26",
+  "difficulty": "Medium",
+  "followups": [
+   {
+    "a": "Multiply everything and divide by nums[i]. It breaks on zeros: with one zero, only that index is non-zero (the product of the rest); with two or more zeros, everything is 0. That's why the question bans division.",
+    "q": "What if division were allowed?"
+   },
+   {
+    "a": "Yes, this solution: the output array holds the left products, and a single variable carries the right product. Only the output is O(n).",
+    "q": "Can you do it with O(1) extra space?"
+   },
+   {
+    "a": "Use BigInt in JavaScript, or work with logs, or ask whether modulo arithmetic is wanted. The stated constraint here guarantees a 32-bit fit.",
+    "q": "What if the products could overflow?"
+   },
+   {
+    "a": "Trapping Rain Water (max to the left and right), range-sum queries (prefix sums), and best time to buy and sell (running minimum).",
+    "q": "Where else does prefix/suffix appear?"
+   }
+  ],
+  "mistakes": [
+   "No clarifying questions before the approach. Ask about zeros, negatives and extra space first.",
+   "Gave the brute force only when asked, and called nested loops \"two pointers\" and multiplying \"adding\". Say it first and precisely.",
+   "Explained the idea abstractly (\"product of a particular self\") and didn't give concrete numbers when asked twice. Say the left and right arrays for the example out loud.",
+   "Suggested overwriting `nums` in the brute force, which breaks later products. Use a separate output array.",
+   "Said space was O(n). It's O(1) extra, not counting the output.",
+   "Said the zero is \"skipped\". It's multiplied in: products that include it become 0, and the zero's own index gets the product of the rest (9 for `[-1,1,0,-3,3]`)."
+  ],
+  "pattern": "Prefix / suffix products",
+  "space": "O(1) extra",
+  "time": "O(n)",
+  "title": "238. Product of Array Except Self (mock)",
+  "type": "leetcode",
+  "url": "https://leetcode.com/problems/product-of-array-except-self/"
+ },
+ {
+  "id": "bh-mock-feedback-1",
+  "date": "2026-12-26",
+  "followups": [
+   {
+    "a": "Found it in my own end-to-end testing with large data; raised it with the team; the client hit it later too. Prioritised it because expand-all crashed on real data.",
+    "q": "How did you find out about it, and why did you prioritise it?"
+   },
+   {
+    "a": "Virtualise the open rows so only visible ones render, flatten the nested data once into a lookup, and agree a lighter payload with the backend.",
+    "q": "It was still lagging. What would you do with two more weeks?"
+   }
+  ],
+  "pattern": "Ownership · Dive Deep",
+  "readMins": 2,
+  "reading": [
+   "**Question:** \"Tell me about a time you noticed a problem that affected your users, and nobody had asked you to fix it.\" You used the expand-all accordion story. The story is strong; the telling cost you.",
+   "**What worked:** you found it yourself through testing, raised it with the team, measured with React DevTools and the Profiler, and had a real result (3–4 s → ~1 s). You showed persistence when pushed.",
+   "**Fix 1, confidentiality.** You named a specific device and a retail partner, which identifies the client. Say \"a device, a retail partner, a country\".",
+   "**Fix 2, lead with the number.** Open with \"I cut a page's expand-all from 3–4 s to about 1 s\", then explain how. Keep it under 2 minutes.",
+   "**Fix 3, exact words.** You called it \"code splitting\". What you did was move open/closed state into separate Sets per level, then cache with TanStack Query.",
+   "**Fix 4, end strong.** Not \"the damage is done\" or \"I couldn't do much\". End with the next step you'd take (virtualising the list) and a one-line learning.",
+   "**Fix 5, structure.** Say the Task out loud (\"my goal was…\"), keep every action as \"I\", and finish with Learning."
+  ],
+  "title": "Mock 1 feedback: \"a problem nobody asked you to fix\"",
+  "type": "behavioural"
  }
 ]
