@@ -202,7 +202,7 @@
   },
   {
     "id": "bh-star-accordion",
-    "date": "2026-12-23",
+    "date": "2026-12-28",
     "followups": [
       {
         "a": "Have a before/after measurement with the same steps, on the same device, in a production build, and say that nothing else changed in that release.",
@@ -224,15 +224,15 @@
     "pattern": "Customer Obsession · Dive Deep · Deliver Results",
     "readMins": 3,
     "reading": [
-      "**STAR+L** = Situation, Task, Action, Result, Learning. Aim for about 2 minutes. Most of the time goes on Action, and every Action line starts with \"I\", not \"we\".",
-      "**Situation (1 line):** a data-heavy section where opening an accordion took 3–4 seconds. *Fill in: which product area (described generically, because of the NDA) and who was affected.*",
-      "**Task (1 line):** *your goal, and whether someone asked or you took it on yourself.*",
-      "**Action (3–4 lines):** *I measured it with… / I found the cause was… / I changed… / I checked nothing broke by…*",
-      "**Result:** from 3–4 s to about 1 s. *Add any other numbers, and who noticed.*",
-      "**Learning (1 line):** *what you do differently now.*",
-      "**Delivery tips.** Say the number in the first 20 seconds, then explain how you got there. Keep client details generic. Stop after the Learning and let them ask; follow-ups are where you score."
+      "**Open with the number:** \"I cut the time to open a data-heavy accordion from 3–4 seconds to about 1 second.\"",
+      "**Situation:** it was an internal dashboard with three levels: accordions inside accordions, and a large table at the bottom.",
+      "**Task:** my goal was to make opening them feel instant.",
+      "**Action:** I profiled it with the React DevTools Profiler and found the cause: to decide which panels were open, every render searched through deeply nested objects. I moved those open/closed flags into a separate Set for each level, so each check became a direct lookup. I also proposed a lighter data shape to the backend team, but the payload was too established to change, so I kept the fix on the frontend.",
+      "**Result:** opening went from 3–4 s to about 1 s, measured the same way before and after.",
+      "**Learning:** I now profile before I guess, and keep UI state separate from server data. Next, I'd virtualise the table rows.",
+      "**Don't:** mention the NDA or what you're hiding (just say \"an internal dashboard\"); say \"split the code\" or \"code splitting\"; say 1.5 s (it's ~1 s, matching the resume); end on \"backend didn't help\"; fill pauses with \"like\", \"so basically\" or \"so yeah\"."
     ],
-    "title": "STAR story: the accordion fix (3–4 s → ~1 s)",
+    "title": "STAR story: the accordion fix (3–4 s → ~1 s), final version",
     "type": "behavioural"
   },
   {
