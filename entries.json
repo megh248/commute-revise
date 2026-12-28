@@ -1,472 +1,602 @@
 [
- {
-  "id": "lc-128",
-  "algorithm": [
-   "Put every number into a Set, so checking \"is this number present?\" is instant.",
-   "Go through each number in the Set. If `num - 1` is also in the Set, skip it: it's in the middle of a sequence, not the start.",
-   "If `num - 1` is missing, `num` starts a sequence. Count forward while `num + 1`, `num + 2`, … are in the Set.",
-   "Keep the longest count you've seen and return it."
-  ],
-  "code": "var longestConsecutive = function (nums) {\n    let sequenceSet = new Set(nums);\n    let longestStreak = 0;\n    for (let num of sequenceSet) {\n        if (!sequenceSet.has(num - 1)) {\n            let currNum = num;\n            let currStreak = 1;\n            while (sequenceSet.has(currNum + 1)) {\n                currNum += 1;\n                currStreak += 1;\n            }\n            longestStreak = Math.max(currStreak, longestStreak)\n        }\n    }\n    return longestStreak\n};",
-  "complexityWhy": "Each number is visited at most twice: once by the outer loop and at most once by a `while` walk, because walks only start at sequence beginnings and never overlap. The Set holds up to n numbers, so space is O(n), not O(1).",
-  "date": "2026-12-23",
-  "difficulty": "Medium",
-  "followups": [
-   {
-    "a": "Sort with `(a, b) => a - b`, then one pass: skip a number equal to the previous one, add 1 to the streak if it's previous + 1, otherwise reset to 1. Return 0 for an empty array. Time O(n log n), space O(1) extra, but it changes the input array.",
-    "q": "Can you do it without extra memory?"
-   },
-   {
-    "a": "With many duplicates, `nums` would repeat the same check many times. The Set has each value once.",
-    "q": "Why loop over the Set instead of `nums`?"
-   },
-   {
-    "a": "A walk only starts at a number with no `num - 1`, so each number is walked over by exactly one walk. Total work across all walks is at most n.",
-    "q": "Why isn't the nested `while` O(n²)?"
-   },
-   {
-    "a": "Keep a Map from each run's endpoints to its length. When `x` arrives, look up the run ending at `x - 1` and the run starting at `x + 1`, join them, and update the two new endpoints. Each insert is O(1). Union-find also works.",
-    "q": "What if numbers arrive one at a time and you must report the longest run after each?"
-   }
-  ],
-  "mistakes": [
-   "Wrote `num + 1 in sequenceSet`. `in` checks object keys, not Set values, so it was always false. Use `.has()`.",
-   "The `while` checked `num + 1` but moved `currNum`, which would loop forever. The condition must follow the variable that moves.",
-   "Forgot to `return` the result; LeetCode only checks the return value.",
-   "Said space was O(1). The Set counts: O(n)."
-  ],
-  "pattern": "Hash set",
-  "space": "O(n)",
-  "time": "O(n)",
-  "title": "128. Longest Consecutive Sequence",
-  "type": "leetcode",
-  "url": "https://leetcode.com/problems/longest-consecutive-sequence/"
- },
- {
-  "id": "lc-15",
-  "algorithm": [
-   "Sort the array, so you know which way to move to make a sum bigger or smaller.",
-   "Fix one number `nums[i]`. Skip it if it equals the previous one (it would give the same triplets). Stop once `nums[i] > 0`: nothing after it can bring the sum back to 0.",
-   "Put `left` just after `i` and `right` at the end. Add the three numbers.",
-   "Sum too small → move `left` right. Too big → move `right` left.",
-   "Sum is 0 → save the triplet, skip any equal values on both sides, then move both pointers inward."
-  ],
-  "code": "var threeSum = function (nums) {\n  nums.sort((a, b) => a - b);\n  const result = [];\n\n  for (let i = 0; i < nums.length - 2; i++) {\n    if (nums[i] > 0) break;\n    if (i > 0 && nums[i] === nums[i - 1]) continue;\n\n    let left = i + 1;\n    let right = nums.length - 1;\n\n    while (left < right) {\n      const sum = nums[i] + nums[left] + nums[right];\n      if (sum < 0) left++;\n      else if (sum > 0) right--;\n      else {\n        result.push([nums[i], nums[left], nums[right]]);\n        while (left < right && nums[left] === nums[left + 1]) left++;\n        while (left < right && nums[right] === nums[right - 1]) right--;\n        left++;\n        right--;\n      }\n    }\n  }\n  return result;\n};",
-  "codeLabel": "Reference solution",
-  "codeNote": "You worked up to the brute force; this is the solution we went through. Rewrite it from memory on your next revision.",
-  "complexityWhy": "Sorting is O(n log n); for each of n fixed numbers the two pointers cross the rest once, O(n). Space is O(1) extra, not counting the output.",
-  "date": "2026-12-23",
-  "difficulty": "Medium",
-  "followups": [
-   {
-    "a": "For each `i`, use a hash set to find pairs that sum to `-nums[i]`. Still O(n²) time, but O(n) space, and removing duplicate triplets is messier: you'd need sorted string keys.",
-    "q": "Can you do it without sorting?"
-   },
-   {
-    "a": "Same sort + two pointers. Track the best `|sum - target|` seen; move `left` or `right` by comparing `sum` with `target`. O(n²).",
-    "q": "3Sum Closest: return the sum closest to a target."
-   },
-   {
-    "a": "Fix numbers one at a time (recursively) until two remain, then use two pointers. 4Sum is O(n³); kSum is O(n^(k-1)). Skip duplicates at every level.",
-    "q": "4Sum, or kSum in general?"
-   },
-   {
-    "a": "In a sorted array, equal values sit together, so skipping them is O(1) per step with no extra memory, and the output is unique by construction.",
-    "q": "Why is skipping duplicates better than a Set?"
-   }
-  ],
-  "mistakes": [
-   "Checked only three neighbours `[i, i+1, i+2]`, which misses triplets that aren't next to each other.",
-   "Used a Set of arrays to remove duplicates. Arrays compare by reference, so `new Set([[1],[1]]).size` is 2. Skip equal values in the sorted array instead.",
-   "Started `k` at `length` (past the end) and stopped at `k > 2` instead of `k > j`.",
-   "Brute force with three loops is O(n³), about 4.5 billion steps at n = 3,000: it times out."
-  ],
-  "pattern": "Sort + two pointers",
-  "space": "O(1)",
-  "time": "O(n²)",
-  "title": "15. 3Sum",
-  "type": "leetcode",
-  "url": "https://leetcode.com/problems/3sum/"
- },
- {
-  "id": "fe-debounce-throttle",
-  "date": "2026-12-23",
-  "followups": [
-   {
-    "a": "Debounce when you only care about the final value after activity stops: search, autosave, resize-end. Throttle when you need regular updates during the activity: scroll, mousemove, drag, analytics.",
-    "q": "Debounce or throttle: when do you use each?"
-   },
-   {
-    "a": "Leading runs on the first call; trailing runs after the wait with the latest arguments. Debounce with leading prevents double-submits. Throttle usually uses both.",
-    "q": "What do leading and trailing options mean?"
-   },
-   {
-    "a": "rAF runs once per screen refresh (about every 16 ms) and suits visual updates. A throttle delay suits heavier work like fetching or analytics, where 60 calls a second is too many.",
-    "q": "Why not requestAnimationFrame for scroll?"
-   },
-   {
-    "a": "Each render would create a new closure with its own timer, so the old timer keeps running and can't be cleared. useMemo or useRef keeps one instance; cancel it on unmount.",
-    "q": "Why must the debounced function be stable across renders in React?"
-   },
-   {
-    "a": "Yes, lodash.debounce and throttle are well tested and handle maxWait and edge cases. Building it yourself shows you understand closures, timers and this, which is what the interview checks.",
-    "q": "Would you use lodash in production?"
-   }
-  ],
-  "pattern": "Closures + timers",
-  "readMins": 3,
-  "reading": [
-   "**Debounce** waits until calls stop. Every call clears the previous timer and starts a new one, so `fn` runs once, `delay` ms after the last call. Use it for search boxes, autosave and resize-end.",
-   "**Throttle** limits how often `fn` runs while calls keep coming: at most once per `delay`. The first call runs straight away (leading edge). Calls during the wait are not dropped: the latest one is saved and runs when the window ends (trailing edge), so the final scroll position is never stale.",
-   "Both keep state in a **closure**: `timer` for debounce; `isWaiting`, the pending arguments and `this` for throttle. Use `fn.apply(this, args)` so the caller's `this` and all arguments reach `fn`. An arrow function inside `setTimeout` has no `this` of its own, so it uses the outer function's.",
-   "Add `.cancel()` by attaching a method to the returned function, since functions are objects. It clears the timer (and, for throttle, resets the state).",
-   "**In React**, create the debounced or throttled function once. Inside the component body it is rebuilt on every render with a fresh timer, so an old pending call can't be cancelled. Use `useMemo(() => debounce(...), [])` or `useRef`, or define it outside. Attach window listeners in `useEffect`, and in the cleanup remove the listener and call `.cancel()`.",
-   "My bugs today: the `setTimeout` ID was never saved to `timer` (so nothing was cancelled and every keystroke fired); `fn(args)` passed an array instead of spreading; `onScroll={() => throttle(fn, 500)}` built a new throttled function on every event and never called it; `onScroll` on a div that never scrolls."
-  ],
-  "title": "Debounce and throttle from scratch",
-  "type": "frontend"
- },
- {
-  "id": "sd-framework",
-  "date": "2026-12-23",
-  "followups": [
-   {
-    "a": "SSR for content that must load fast and be indexed (product pages, articles). CSR for app-like screens behind a login. Many apps mix them, often with streaming SSR plus hydration.",
-    "q": "How do you choose between SSR and CSR?"
-   },
-   {
-    "a": "Offsets shift when new items are added, causing duplicates or skipped items. A cursor (the last item's ID or timestamp) stays stable.",
-    "q": "Why cursor-based pagination for a feed?"
-   },
-   {
-    "a": "In a server-cache layer (React Query, SWR, Apollo) that handles caching, refetching and stale data. Use global stores only for real client state, such as UI preferences.",
-    "q": "Where should server data live on the client?"
-   },
-   {
-    "a": "Virtualise it (render only visible rows), paginate or load it incrementally, give each item a stable key, and keep each row cheap to render.",
-    "q": "How do you handle a 10,000-item list?"
-   }
-  ],
-  "pattern": "Prep for Thursday",
-  "readMins": 4,
-  "reading": [
-   "Every frontend design round follows the same shape. Use it as a checklist out loud, so the interviewer can follow your thinking. Amazon scores you on usability, performance, user experience, accessibility, security and scalability.",
-   "**1. Requirements (5 min).** Ask before you draw. Functional: what must users do? Non-functional: devices, slow networks, number of users, real-time or not, SEO, accessibility, languages. Agree on the scope: \"I'll focus on the feed and posting, not settings.\"",
-   "**2. Components (10 min).** Draw the component tree: page → sections → reusable pieces. Name what each one owns, and which components are shared.",
-   "**3. Data and state (10 min).** Draw the data model (the main entities and their fields). Decide where state lives: server cache (React Query style), global client state, or local component state. Keep server data out of global stores where you can.",
-   "**4. API (5 min).** Define the calls: the endpoint, the request, and the response shape. Cover pagination (cursor-based over offset for feeds), error shapes, and REST vs GraphQL, with a reason.",
-   "**5. Performance (10 min).** Rendering: CSR vs SSR vs static. Then code splitting, lazy loading, image sizing and formats, a CDN, caching headers, list virtualisation, and debounce/throttle on inputs. Name the Core Web Vitals: LCP, INP and CLS.",
-   "**6. Accessibility, security and the rest (5 min).** Accessibility: keyboard navigation, focus management, ARIA roles, colour contrast. Security: XSS (escape output, CSP), CSRF tokens, auth tokens kept out of localStorage. Also offline behaviour, error states, analytics and internationalisation.",
-   "**Habit:** after each part, say one trade-off out loud: \"Cursor pagination is more stable when items are inserted, but you can't jump to page 10.\" Trade-offs are what separate an SDE II answer from a junior one."
-  ],
-  "title": "Frontend system design: the framework",
-  "type": "system-design"
- },
- {
-  "id": "bh-16-lps",
-  "date": "2026-12-23",
-  "followups": [
-   {
-    "a": "Customer Obsession, Ownership, Dive Deep, Deliver Results, Earn Trust and Have Backbone are asked in almost every loop. Prepare at least one strong story for each.",
-    "q": "Which principles come up most in Amazon interviews?"
-   },
-   {
-    "a": "Yes, but tell it from a different angle each time, and don't reuse the same story with the same interviewer. Eight strong stories can cover all 16.",
-    "q": "Can one story cover several principles?"
-   }
-  ],
-  "pattern": "Read daily until the loop",
-  "readMins": 4,
-  "reading": [
-   "Every Amazon interviewer scores you on a few of these, in every round, including the coding ones. For each principle, know what it means in one line and which of your stories proves it.",
-   "**1. Customer Obsession.** Start from the customer and work backwards. *Your story:* the accordion fix, where users were waiting 3–4 s.",
-   "**2. Ownership.** Act for the long term; never say \"that's not my job\". *Your story:* the dashboard load from 3.5 s to 1 s.",
-   "**3. Invent and Simplify.** Find simpler ways to do things. *Your story:* AI Mock Interviewer.",
-   "**4. Are Right, A Lot.** Good judgment; look for views that challenge yours. *Your story:* React Compiler Lab, when you doubted the search number.",
-   "**5. Learn and Be Curious.** Keep learning, and explore new ideas. *Your story:* building the compiler benchmark.",
-   "**6. Hire and Develop the Best.** Raise the bar on talent and coach others. *Story to find:* a time you mentored or helped a colleague.",
-   "**7. Insist on the Highest Standards.** Keep raising the bar and fix defects properly. *Your story:* adding the lint check after the LinkedIn comment.",
-   "**8. Think Big.** Bold direction that inspires results. *Story to find:* a bigger idea you pushed for.",
-   "**9. Bias for Action.** Speed matters; many decisions can be reversed. *Your story:* switching the interviewer to Gemini the same day the gateway blocked you.",
-   "**10. Frugality.** Do more with less. *Your story:* the same Gemini switch: free tier instead of a paid gateway.",
-   "**11. Earn Trust.** Listen, be candid, admit mistakes. *Your story:* replying \"you're right\" to the comment and fixing it publicly.",
-   "**12. Dive Deep.** Stay close to the details; check when numbers don't add up. *Your story:* tracing the slowdown to `Intl.NumberFormat`.",
-   "**13. Have Backbone; Disagree and Commit.** Challenge respectfully, then commit fully once decided. *Story to find:* a disagreement with a teammate or manager.",
-   "**14. Deliver Results.** Hit the key inputs, on time and at quality. *Your story:* any fix with a before/after number.",
-   "**15. Strive to be Earth's Best Employer.** Make work better for the people around you. *Story to find:* making your team's work easier or safer.",
-   "**16. Success and Scale Bring Broad Responsibility.** Consider the wider effects of what you build. *Story to find:* accessibility, privacy or security work.",
-   "**Gaps to fill:** 6, 8, 13, 15 and 16 need stories from your own experience. A failure story (it also covers Ownership and Earn Trust) is asked in almost every loop."
-  ],
-  "title": "Amazon's 16 Leadership Principles",
-  "type": "behavioural"
- },
- {
-  "id": "bh-star-accordion",
-  "date": "2026-12-23",
-  "followups": [
-   {
-    "a": "Have a before/after measurement with the same steps, on the same device, in a production build, and say that nothing else changed in that release.",
-    "q": "How do you know it was your change that fixed it?"
-   },
-   {
-    "a": "Have one honest answer ready, such as adding a performance budget or test so it can't regress, or measuring earlier.",
-    "q": "What would you do differently?"
-   },
-   {
-    "a": "Name a reaction you actually got: who noticed, what they said, or what changed for users.",
-    "q": "What did your manager or team think?"
-   },
-   {
-    "a": "Usually finding the real cause. Describe one wrong guess you ruled out before the real fix.",
-    "q": "What was the hardest part?"
-   }
-  ],
-  "pattern": "Customer Obsession · Dive Deep · Deliver Results",
-  "readMins": 3,
-  "reading": [
-   "**STAR+L** = Situation, Task, Action, Result, Learning. Aim for about 2 minutes. Most of the time goes on Action, and every Action line starts with \"I\", not \"we\".",
-   "**Situation (1 line):** a data-heavy section where opening an accordion took 3–4 seconds. *Fill in: which product area (described generically, because of the NDA) and who was affected.*",
-   "**Task (1 line):** *your goal, and whether someone asked or you took it on yourself.*",
-   "**Action (3–4 lines):** *I measured it with… / I found the cause was… / I changed… / I checked nothing broke by…*",
-   "**Result:** from 3–4 s to about 1 s. *Add any other numbers, and who noticed.*",
-   "**Learning (1 line):** *what you do differently now.*",
-   "**Delivery tips.** Say the number in the first 20 seconds, then explain how you got there. Keep client details generic. Stop after the Learning and let them ask; follow-ups are where you score."
-  ],
-  "title": "STAR story: the accordion fix (3–4 s → ~1 s)",
-  "type": "behavioural"
- },
- {
-  "id": "lc-11",
-  "algorithm": [
-   "Area between two lines = width × height, where width is the distance between their indexes and height is the shorter of the two: `(right - left) * Math.min(height[left], height[right])`.",
-   "Start with the widest container: `left` at the first line, `right` at the last.",
-   "Work out the area and keep the biggest one seen so far.",
-   "Move the pointer at the shorter line inward. Moving the taller one can never help: the shorter line still limits the height, and the width just got smaller.",
-   "Stop when the pointers meet."
-  ],
-  "code": "var maxArea = function (height) {\n    let max = 0;\n    let left = 0;\n    let right = height.length - 1;\n    while (left < right) {\n        let area = (right - left) * Math.min(height[left], height[right]);\n        max = Math.max(max, area);\n        if(height[right]>height[left]){\n            left++\n        }else{\n            right--\n        }\n    }\n    return max\n};",
-  "codeNote": "Your brute force, kept in comments in your file, was the O(n²) double loop. Say it out loud first in an interview, then give this version.",
-  "complexityWhy": "Each step moves one pointer inward, so the loop runs at most n − 1 times. Only a few variables, so O(1) space. The brute force checks every pair: O(n²), about 5 billion pairs at n = 100,000, which times out.",
-  "date": "2026-12-24",
-  "difficulty": "Medium",
-  "followups": [
-   {
-    "a": "When `height[left]` is shorter, every pair (left, k) with k < right has a smaller width and a height still capped at `height[left]`, so none can beat the area you just computed. You can drop `left` for good.",
-    "q": "Why is it safe to skip the pairs you never check?"
-   },
-   {
-    "a": "No. Any better container must use a line taller than both, strictly inside them, and you'll reach it whichever side you move, because neither current line can be part of a bigger pair.",
-    "q": "When the heights are equal, does it matter which pointer moves?"
-   },
-   {
-    "a": "Here you pick two lines and ignore the ones between them. In Trapping Rain Water every bar holds water based on the tallest bar on each side; it also uses two pointers, tracking leftMax and rightMax.",
-    "q": "How is this different from Trapping Rain Water (LeetCode 42)?"
-   },
-   {
-    "a": "Two loops over every pair, O(n²). At n = 100,000 that's about 5 billion area checks, far past the time limit.",
-    "q": "What's the brute force, and why is it too slow?"
-   }
-  ],
-  "mistakes": [
-   "Computed `max(height) * max(height)`: neither the width nor the limiting height. Area = (j − i) × min(height[i], height[j]).",
-   "Overwrote `max` each pass instead of comparing it with the current area.",
-   "Used `height[j] - height[i]` as the width. Width is the distance between indexes: `j - i`.",
-   "Kept the O(n²) loops and added the while loop after them, so it was still O(n²).",
-   "Always moved `left`, so `right` never left the last line. `[8,1,1,1,1,8,1]` returned 6 instead of 40.",
-   "Moved the taller line first (condition backwards). Always move the shorter one.",
-   "Said the two-pointer version was O(n²) time, O(n) space. It's O(n) time (one loop, pointers meet after n − 1 steps) and O(1) space (only a few variables). After optimising, recount the complexity; don't repeat the brute force's.",
-   "Explained skipping as \"water might spill\". The real reason: any pair that keeps the shorter line has less width and no more height, so it can't be bigger. Say it in one line."
-  ],
-  "pattern": "Two pointers",
-  "space": "O(1)",
-  "time": "O(n)",
-  "title": "11. Container With Most Water",
-  "type": "leetcode",
-  "url": "https://leetcode.com/problems/container-with-most-water/"
- },
- {
-  "id": "lc-49",
-  "algorithm": [
-   "Anagrams contain the same letters, so give each word a key that's identical for all its anagrams: sort its letters (\"eat\", \"tea\", \"ate\" → \"aet\").",
-   "Use a Map from key → array of words.",
-   "For each word: if the key isn't in the Map yet (`has`), create an array with the word; otherwise push the word onto the existing array.",
-   "Return the groups as an array of arrays: `[...map.values()]`."
-  ],
-  "code": "var groupAnagrams = function(strs) {\n    let wordMap = new Map();\n    const sortedLetters = strs.map(word => word.split('').sort().join(''));\n    for(let i = 0;i<sortedLetters.length;i++){\n        if(!wordMap.get(sortedLetters[i])){\n            wordMap.set(sortedLetters[i], [strs[i]])\n        }else{\n            wordMap.set(sortedLetters[i], [...wordMap.get(sortedLetters[i]), strs[i]])\n        }\n    }\n    return [...wordMap.values()]\n};",
-  "codeNote": "Passes. To improve: in the else branch, push onto `wordMap.get(key)` instead of copying the array (the Map holds a reference); check with `has()` instead of `!get()`; build each key inside one loop.",
-  "complexityWhy": "n words of up to k letters; sorting each word is k log k. The Map stores every word and every key, so space is the total number of characters, O(n · k), not O(n). With a 26-letter count key instead of sorting, time drops to O(n · k).",
-  "date": "2026-12-24",
-  "difficulty": "Medium",
-  "followups": [
-   {
-    "a": "Count letters in a 26-slot array: `count[ch.charCodeAt(0) - 97]++`, then key = `count.join('#')`. O(k) per word, O(n · k) total. The separator stops [1,11] and [11,1] both becoming \"111\".",
-    "q": "Can you build the key without sorting?"
-   },
-   {
-    "a": "Count key is faster for long words but only works for a fixed alphabet like a–z. Sorting works for any characters, including Unicode, and is simpler to write.",
-    "q": "Sorted key or count key: which would you choose?"
-   },
-   {
-    "a": "A Map has no inherited keys (an object has `constructor`, `__proto__` and so on), keeps insertion order, and has `has`, `get`, `set` and `size` built in. An object works here too, since the keys are strings.",
-    "q": "Why a Map rather than a plain object?"
-   },
-   {
-    "a": "Compare every pair of words to check whether they're anagrams: O(n² · k). The hash map turns that into one pass.",
-    "q": "What's the brute force?"
-   }
-  ],
-  "mistakes": [
-   "Used the word itself as the key, so every word got its own group. The key must be the same for all anagrams: sorted letters or letter counts.",
-   "Mixed `map.has()` with `map[key] = …`. Bracket assignment sets an object property, not a Map entry, so `has` was always false. Use `set` and `get` with a Map.",
-   "Returned the Map instead of an array of arrays. Use `[...map.values()]`.",
-   "Copied the whole array on every add (`[...arr, word]`). That's O(n²) if every word is an anagram; push onto the stored array instead.",
-   "Used `!map.get(key)` as the existence check. Works only because arrays are truthy; `has()` says what you mean.",
-   "Said space was O(n). The Map stores every word and key: O(n · k)."
-  ],
-  "pattern": "Hash map",
-  "space": "O(n · k)",
-  "time": "O(n · k log k)",
-  "title": "49. Group Anagrams",
-  "type": "leetcode",
-  "url": "https://leetcode.com/problems/group-anagrams/"
- },
- {
-  "id": "sd-comment-section",
-  "date": "2026-12-24",
-  "followups": [
-   {
-    "a": "Open a WebSocket or SSE connection per video while the section is visible. Don't insert new comments under the reader's eyes; show a \"5 new comments\" pill that loads them on tap, so the list doesn't jump.",
-    "q": "How would you add real-time new comments?"
-   },
-   {
-    "a": "Normalise the cache by comment id, so both places read one record. An optimistic update changes that record once.",
-    "q": "How do you keep the like count right when the same comment shows in two places?"
-   },
-   {
-    "a": "Only ever load pages via cursors, virtualise long lists, show an approximate count (\"2.1M\"), and lean on server-side ranking for Top. The client never holds them all.",
-    "q": "A video has 2 million comments. What changes?"
-   },
-   {
-    "a": "Render as text (React does this by default; never use dangerouslySetInnerHTML for user text). Sanitise on the server too, and set a Content Security Policy.",
-    "q": "How do you stop XSS in comments?"
-   }
-  ],
-  "pattern": "Framework practice",
-  "readMins": 4,
-  "reading": [
-   "**1. Requirements.** Functional: show comments under a video, post a comment, reply (YouTube nests one level: replies are flat under a top-level comment), like, sort by Top or Newest, \"load more\". Non-functional: thousands of comments on popular videos, fast first paint for the video (comments can load later), works on slow mobile networks, accessible by keyboard and screen reader. Ask: real-time updates, or refresh to see new ones? Assume new comments appear at the top for the poster only, and others see them on refresh.",
-   "**2. Components.** `CommentSection` (sort control, comment count) → `CommentComposer` (textarea, Post button) → `CommentList` → `CommentItem` (avatar, author, time, text, LikeButton, Reply button) → `ReplyThread` (\"View 12 replies\", lazy-loaded list of `CommentItem`, its own composer). `CommentItem` is reused for replies.",
-   "**3. Data and state.** Comment: `{ id, videoId, parentId | null, author: {id, name, avatarUrl}, text, createdAt, likeCount, likedByMe, replyCount }`. Server data (comments, replies) lives in a server cache keyed by `[videoId, sort, cursor]` and `[commentId, 'replies']`. Local state: the draft text, which threads are open. Normalise by id so liking a comment updates it everywhere it appears.",
-   "**4. API.** `GET /videos/:id/comments?sort=top&cursor=…&limit=20` → `{ items, nextCursor }`. `GET /comments/:id/replies?cursor=…`. `POST /videos/:id/comments { text, parentId? }` → the created comment. `PUT/DELETE /comments/:id/like`. Cursor pagination, because new comments shift offsets and would cause duplicates or gaps.",
-   "**5. Performance.** Load comments only when the section scrolls near the viewport (IntersectionObserver), so the video loads first. Fetch 20 at a time with infinite scroll or \"load more\". Load replies only when a thread is opened. Use **optimistic updates** for likes and new comments: show the change at once, and roll back with a message if the request fails. Virtualise the list if a user scrolls through thousands. Debounce nothing here; but disable Post while a request is in flight to stop double-posting.",
-   "**6. Accessibility and security.** Each comment is an `<article>` with the author and time as text; Like is a real `<button aria-pressed>`; \"View replies\" uses `aria-expanded`; after posting, move focus to the new comment or announce it with an `aria-live` region. Security: render comment text as **text, never HTML** (XSS); linkify URLs safely with `rel=\"nofollow noopener\"`; the server enforces length limits and rate limits; auth uses httpOnly cookies, not tokens in localStorage.",
-   "**Trade-offs to say out loud.** (1) Cursor vs offset: stable with new inserts, but no \"jump to page 10\". (2) Optimistic likes: instant feedback, but needs rollback. (3) Lazy-loading replies: faster first load, but an extra request when a thread opens. (4) Real-time via WebSocket vs refresh: live but costly at scale; polling or refresh is fine for comments."
-  ],
-  "title": "Design a YouTube-style comment section",
-  "type": "system-design"
- },
- {
-  "id": "bh-star-dashboard",
-  "date": "2026-12-24",
-  "followups": [
-   {
-    "a": "Tie it to the user: who waited, and how often. Ownership answers start from the customer's pain, not your curiosity.",
-    "q": "Why did you take this on if nobody asked?"
-   },
-   {
-    "a": "Explain the trade-off honestly: time-boxed, done between tasks, or agreed with your lead after showing the numbers.",
-    "q": "How did you prioritise it against your feature work?"
-   },
-   {
-    "a": "Name your guard: a performance test, a Lighthouse budget in CI, or monitoring. If there's none, say what you'd add.",
-    "q": "How do you know it hasn't regressed since?"
-   }
-  ],
-  "pattern": "Ownership · Insist on the Highest Standards",
-  "readMins": 3,
-  "reading": [
-   "Use it for \"Tell me about a time you went beyond your role\", \"a time you raised the bar\" or \"a time you improved performance\". Tell it from the **Ownership** angle, so it doesn't repeat the accordion story.",
-   "**Situation (1 line):** a dashboard that took 3.5 seconds to load. *Fill in: what the dashboard showed (described generically, because of the NDA) and who used it.*",
-   "**Task (1 line):** *was it assigned, or did you notice it and take it on yourself? \"Nobody had flagged it, but I saw…\" is the strongest Ownership opening.*",
-   "**Action (3–4 lines, each starting with \"I\"):** *I measured where the time went (which tool?) / I found the main cause was… / I changed… / I made sure it stays fast by… (a test, a budget, a monitor).*",
-   "**Result:** from 3.5 s to 1 s. *Add who noticed, and any other number (fewer requests, smaller bundle, fewer re-renders).*",
-   "**Learning (1 line):** *for example, \"I now measure before changing anything, and I set a performance budget so it can't slip back.\"*",
-   "**Tip:** the \"made sure it stays fast\" step is what turns a performance story into an *Insist on the Highest Standards* story. Have one real thing you did there."
-  ],
-  "title": "STAR story: dashboard load 3.5 s → 1 s",
-  "type": "behavioural"
- },
- {
-  "id": "lc-238",
-  "algorithm": [
-   "`answer[i]` = (product of everything to the left of i) × (product of everything to the right of i). No division needed.",
-   "Left pass: keep a running `left = 1`. At each i, write `answer[i] = left`, then `left *= nums[i]`. Writing before multiplying is the key: `nums[i]` itself is left out.",
-   "Right pass, from the end: keep `right = 1`. At each i, `answer[i] *= right`, then `right *= nums[i]`.",
-   "Example `[1,2,3,4]`: left products `[1,1,2,6]`, right products `[24,12,4,1]`, multiplied → `[24,12,8,6]`."
-  ],
-  "code": "var productExceptSelf = function (nums) {\n    let n = nums.length;\n    let answer = new Array(n).fill(1);\n    let left = 1;\n    for (let i = 0; i < n; i++) {\n        answer[i] = left;\n        left *= nums[i]\n    }\n    let right = 1;\n    for (let i = n - 1; i >= 0; i--) {\n        answer[i] *= right;\n        right *= nums[i]\n    }\n    return answer\n};",
-  "codeNote": "Written in a timed mock (26 Dec) with no running. Correct and optimal.",
-  "complexityWhy": "Two separate passes, so O(n) time. Only `left` and `right` beyond the output array, so O(1) extra space, not counting the output. The brute force (nested loops, multiply all j ≠ i) is O(n²) time, O(1) extra: about 10 billion multiplications at n = 100,000.",
-  "date": "2026-12-26",
-  "difficulty": "Medium",
-  "followups": [
-   {
-    "a": "Multiply everything and divide by nums[i]. It breaks on zeros: with one zero, only that index is non-zero (the product of the rest); with two or more zeros, everything is 0. That's why the question bans division.",
-    "q": "What if division were allowed?"
-   },
-   {
-    "a": "Yes, this solution: the output array holds the left products, and a single variable carries the right product. Only the output is O(n).",
-    "q": "Can you do it with O(1) extra space?"
-   },
-   {
-    "a": "Use BigInt in JavaScript, or work with logs, or ask whether modulo arithmetic is wanted. The stated constraint here guarantees a 32-bit fit.",
-    "q": "What if the products could overflow?"
-   },
-   {
-    "a": "Trapping Rain Water (max to the left and right), range-sum queries (prefix sums), and best time to buy and sell (running minimum).",
-    "q": "Where else does prefix/suffix appear?"
-   }
-  ],
-  "mistakes": [
-   "No clarifying questions before the approach. Ask about zeros, negatives and extra space first.",
-   "Gave the brute force only when asked, and called nested loops \"two pointers\" and multiplying \"adding\". Say it first and precisely.",
-   "Explained the idea abstractly (\"product of a particular self\") and didn't give concrete numbers when asked twice. Say the left and right arrays for the example out loud.",
-   "Suggested overwriting `nums` in the brute force, which breaks later products. Use a separate output array.",
-   "Said space was O(n). It's O(1) extra, not counting the output.",
-   "Said the zero is \"skipped\". It's multiplied in: products that include it become 0, and the zero's own index gets the product of the rest (9 for `[-1,1,0,-3,3]`)."
-  ],
-  "pattern": "Prefix / suffix products",
-  "space": "O(1) extra",
-  "time": "O(n)",
-  "title": "238. Product of Array Except Self (mock)",
-  "type": "leetcode",
-  "url": "https://leetcode.com/problems/product-of-array-except-self/"
- },
- {
-  "id": "bh-mock-feedback-1",
-  "date": "2026-12-26",
-  "followups": [
-   {
-    "a": "Found it in my own end-to-end testing with large data; raised it with the team; the client hit it later too. Prioritised it because expand-all crashed on real data.",
-    "q": "How did you find out about it, and why did you prioritise it?"
-   },
-   {
-    "a": "Virtualise the open rows so only visible ones render, flatten the nested data once into a lookup, and agree a lighter payload with the backend.",
-    "q": "It was still lagging. What would you do with two more weeks?"
-   }
-  ],
-  "pattern": "Ownership · Dive Deep",
-  "readMins": 2,
-  "reading": [
-   "**Question:** \"Tell me about a time you noticed a problem that affected your users, and nobody had asked you to fix it.\" You used the expand-all accordion story. The story is strong; the telling cost you.",
-   "**What worked:** you found it yourself through testing, raised it with the team, measured with React DevTools and the Profiler, and had a real result (3–4 s → ~1 s). You showed persistence when pushed.",
-   "**Fix 1, confidentiality.** You named a specific device and a retail partner, which identifies the client. Say \"a device, a retail partner, a country\".",
-   "**Fix 2, lead with the number.** Open with \"I cut a page's expand-all from 3–4 s to about 1 s\", then explain how. Keep it under 2 minutes.",
-   "**Fix 3, exact words.** You called it \"code splitting\". What you did was move open/closed state into separate Sets per level, then cache with TanStack Query.",
-   "**Fix 4, end strong.** Not \"the damage is done\" or \"I couldn't do much\". End with the next step you'd take (virtualising the list) and a one-line learning.",
-   "**Fix 5, structure.** Say the Task out loud (\"my goal was…\"), keep every action as \"I\", and finish with Learning."
-  ],
-  "title": "Mock 1 feedback: \"a problem nobody asked you to fix\"",
-  "type": "behavioural"
- }
+  {
+    "id": "lc-128",
+    "algorithm": [
+      "Put every number into a Set, so checking \"is this number present?\" is instant.",
+      "Go through each number in the Set. If `num - 1` is also in the Set, skip it: it's in the middle of a sequence, not the start.",
+      "If `num - 1` is missing, `num` starts a sequence. Count forward while `num + 1`, `num + 2`, … are in the Set.",
+      "Keep the longest count you've seen and return it."
+    ],
+    "code": "var longestConsecutive = function (nums) {\n    let sequenceSet = new Set(nums);\n    let longestStreak = 0;\n    for (let num of sequenceSet) {\n        if (!sequenceSet.has(num - 1)) {\n            let currNum = num;\n            let currStreak = 1;\n            while (sequenceSet.has(currNum + 1)) {\n                currNum += 1;\n                currStreak += 1;\n            }\n            longestStreak = Math.max(currStreak, longestStreak)\n        }\n    }\n    return longestStreak\n};",
+    "complexityWhy": "Each number is visited at most twice: once by the outer loop and at most once by a `while` walk, because walks only start at sequence beginnings and never overlap. The Set holds up to n numbers, so space is O(n), not O(1).",
+    "date": "2026-12-23",
+    "difficulty": "Medium",
+    "followups": [
+      {
+        "a": "Sort with `(a, b) => a - b`, then one pass: skip a number equal to the previous one, add 1 to the streak if it's previous + 1, otherwise reset to 1. Return 0 for an empty array. Time O(n log n), space O(1) extra, but it changes the input array.",
+        "q": "Can you do it without extra memory?"
+      },
+      {
+        "a": "With many duplicates, `nums` would repeat the same check many times. The Set has each value once.",
+        "q": "Why loop over the Set instead of `nums`?"
+      },
+      {
+        "a": "A walk only starts at a number with no `num - 1`, so each number is walked over by exactly one walk. Total work across all walks is at most n.",
+        "q": "Why isn't the nested `while` O(n²)?"
+      },
+      {
+        "a": "Keep a Map from each run's endpoints to its length. When `x` arrives, look up the run ending at `x - 1` and the run starting at `x + 1`, join them, and update the two new endpoints. Each insert is O(1). Union-find also works.",
+        "q": "What if numbers arrive one at a time and you must report the longest run after each?"
+      }
+    ],
+    "mistakes": [
+      "Wrote `num + 1 in sequenceSet`. `in` checks object keys, not Set values, so it was always false. Use `.has()`.",
+      "The `while` checked `num + 1` but moved `currNum`, which would loop forever. The condition must follow the variable that moves.",
+      "Forgot to `return` the result; LeetCode only checks the return value.",
+      "Said space was O(1). The Set counts: O(n)."
+    ],
+    "pattern": "Hash set",
+    "space": "O(n)",
+    "time": "O(n)",
+    "title": "128. Longest Consecutive Sequence",
+    "type": "leetcode",
+    "url": "https://leetcode.com/problems/longest-consecutive-sequence/"
+  },
+  {
+    "id": "lc-15",
+    "algorithm": [
+      "Sort the array, so you know which way to move to make a sum bigger or smaller.",
+      "Fix one number `nums[i]`. Skip it if it equals the previous one (it would give the same triplets). Stop once `nums[i] > 0`: nothing after it can bring the sum back to 0.",
+      "Put `left` just after `i` and `right` at the end. Add the three numbers.",
+      "Sum too small → move `left` right. Too big → move `right` left.",
+      "Sum is 0 → save the triplet, skip any equal values on both sides, then move both pointers inward."
+    ],
+    "code": "var threeSum = function (nums) {\n  nums.sort((a, b) => a - b);\n  const result = [];\n\n  for (let i = 0; i < nums.length - 2; i++) {\n    if (nums[i] > 0) break;\n    if (i > 0 && nums[i] === nums[i - 1]) continue;\n\n    let left = i + 1;\n    let right = nums.length - 1;\n\n    while (left < right) {\n      const sum = nums[i] + nums[left] + nums[right];\n      if (sum < 0) left++;\n      else if (sum > 0) right--;\n      else {\n        result.push([nums[i], nums[left], nums[right]]);\n        while (left < right && nums[left] === nums[left + 1]) left++;\n        while (left < right && nums[right] === nums[right - 1]) right--;\n        left++;\n        right--;\n      }\n    }\n  }\n  return result;\n};",
+    "codeLabel": "Reference solution",
+    "codeNote": "You worked up to the brute force; this is the solution we went through. Rewrite it from memory on your next revision.",
+    "complexityWhy": "Sorting is O(n log n); for each of n fixed numbers the two pointers cross the rest once, O(n). Space is O(1) extra, not counting the output.",
+    "date": "2026-12-23",
+    "difficulty": "Medium",
+    "followups": [
+      {
+        "a": "For each `i`, use a hash set to find pairs that sum to `-nums[i]`. Still O(n²) time, but O(n) space, and removing duplicate triplets is messier: you'd need sorted string keys.",
+        "q": "Can you do it without sorting?"
+      },
+      {
+        "a": "Same sort + two pointers. Track the best `|sum - target|` seen; move `left` or `right` by comparing `sum` with `target`. O(n²).",
+        "q": "3Sum Closest: return the sum closest to a target."
+      },
+      {
+        "a": "Fix numbers one at a time (recursively) until two remain, then use two pointers. 4Sum is O(n³); kSum is O(n^(k-1)). Skip duplicates at every level.",
+        "q": "4Sum, or kSum in general?"
+      },
+      {
+        "a": "In a sorted array, equal values sit together, so skipping them is O(1) per step with no extra memory, and the output is unique by construction.",
+        "q": "Why is skipping duplicates better than a Set?"
+      }
+    ],
+    "mistakes": [
+      "Checked only three neighbours `[i, i+1, i+2]`, which misses triplets that aren't next to each other.",
+      "Used a Set of arrays to remove duplicates. Arrays compare by reference, so `new Set([[1],[1]]).size` is 2. Skip equal values in the sorted array instead.",
+      "Started `k` at `length` (past the end) and stopped at `k > 2` instead of `k > j`.",
+      "Brute force with three loops is O(n³), about 4.5 billion steps at n = 3,000: it times out."
+    ],
+    "pattern": "Sort + two pointers",
+    "space": "O(1)",
+    "time": "O(n²)",
+    "title": "15. 3Sum",
+    "type": "leetcode",
+    "url": "https://leetcode.com/problems/3sum/"
+  },
+  {
+    "id": "fe-debounce-throttle",
+    "date": "2026-12-23",
+    "followups": [
+      {
+        "a": "Debounce when you only care about the final value after activity stops: search, autosave, resize-end. Throttle when you need regular updates during the activity: scroll, mousemove, drag, analytics.",
+        "q": "Debounce or throttle: when do you use each?"
+      },
+      {
+        "a": "Leading runs on the first call; trailing runs after the wait with the latest arguments. Debounce with leading prevents double-submits. Throttle usually uses both.",
+        "q": "What do leading and trailing options mean?"
+      },
+      {
+        "a": "rAF runs once per screen refresh (about every 16 ms) and suits visual updates. A throttle delay suits heavier work like fetching or analytics, where 60 calls a second is too many.",
+        "q": "Why not requestAnimationFrame for scroll?"
+      },
+      {
+        "a": "Each render would create a new closure with its own timer, so the old timer keeps running and can't be cleared. useMemo or useRef keeps one instance; cancel it on unmount.",
+        "q": "Why must the debounced function be stable across renders in React?"
+      },
+      {
+        "a": "Yes, lodash.debounce and throttle are well tested and handle maxWait and edge cases. Building it yourself shows you understand closures, timers and this, which is what the interview checks.",
+        "q": "Would you use lodash in production?"
+      }
+    ],
+    "pattern": "Closures + timers",
+    "readMins": 3,
+    "reading": [
+      "**Debounce** waits until calls stop. Every call clears the previous timer and starts a new one, so `fn` runs once, `delay` ms after the last call. Use it for search boxes, autosave and resize-end.",
+      "**Throttle** limits how often `fn` runs while calls keep coming: at most once per `delay`. The first call runs straight away (leading edge). Calls during the wait are not dropped: the latest one is saved and runs when the window ends (trailing edge), so the final scroll position is never stale.",
+      "Both keep state in a **closure**: `timer` for debounce; `isWaiting`, the pending arguments and `this` for throttle. Use `fn.apply(this, args)` so the caller's `this` and all arguments reach `fn`. An arrow function inside `setTimeout` has no `this` of its own, so it uses the outer function's.",
+      "Add `.cancel()` by attaching a method to the returned function, since functions are objects. It clears the timer (and, for throttle, resets the state).",
+      "**In React**, create the debounced or throttled function once. Inside the component body it is rebuilt on every render with a fresh timer, so an old pending call can't be cancelled. Use `useMemo(() => debounce(...), [])` or `useRef`, or define it outside. Attach window listeners in `useEffect`, and in the cleanup remove the listener and call `.cancel()`.",
+      "My bugs today: the `setTimeout` ID was never saved to `timer` (so nothing was cancelled and every keystroke fired); `fn(args)` passed an array instead of spreading; `onScroll={() => throttle(fn, 500)}` built a new throttled function on every event and never called it; `onScroll` on a div that never scrolls."
+    ],
+    "title": "Debounce and throttle from scratch",
+    "type": "frontend"
+  },
+  {
+    "id": "sd-framework",
+    "date": "2026-12-23",
+    "followups": [
+      {
+        "a": "SSR for content that must load fast and be indexed (product pages, articles). CSR for app-like screens behind a login. Many apps mix them, often with streaming SSR plus hydration.",
+        "q": "How do you choose between SSR and CSR?"
+      },
+      {
+        "a": "Offsets shift when new items are added, causing duplicates or skipped items. A cursor (the last item's ID or timestamp) stays stable.",
+        "q": "Why cursor-based pagination for a feed?"
+      },
+      {
+        "a": "In a server-cache layer (React Query, SWR, Apollo) that handles caching, refetching and stale data. Use global stores only for real client state, such as UI preferences.",
+        "q": "Where should server data live on the client?"
+      },
+      {
+        "a": "Virtualise it (render only visible rows), paginate or load it incrementally, give each item a stable key, and keep each row cheap to render.",
+        "q": "How do you handle a 10,000-item list?"
+      }
+    ],
+    "pattern": "Prep for Thursday",
+    "readMins": 4,
+    "reading": [
+      "Every frontend design round follows the same shape. Use it as a checklist out loud, so the interviewer can follow your thinking. Amazon scores you on usability, performance, user experience, accessibility, security and scalability.",
+      "**1. Requirements (5 min).** Ask before you draw. Functional: what must users do? Non-functional: devices, slow networks, number of users, real-time or not, SEO, accessibility, languages. Agree on the scope: \"I'll focus on the feed and posting, not settings.\"",
+      "**2. Components (10 min).** Draw the component tree: page → sections → reusable pieces. Name what each one owns, and which components are shared.",
+      "**3. Data and state (10 min).** Draw the data model (the main entities and their fields). Decide where state lives: server cache (React Query style), global client state, or local component state. Keep server data out of global stores where you can.",
+      "**4. API (5 min).** Define the calls: the endpoint, the request, and the response shape. Cover pagination (cursor-based over offset for feeds), error shapes, and REST vs GraphQL, with a reason.",
+      "**5. Performance (10 min).** Rendering: CSR vs SSR vs static. Then code splitting, lazy loading, image sizing and formats, a CDN, caching headers, list virtualisation, and debounce/throttle on inputs. Name the Core Web Vitals: LCP, INP and CLS.",
+      "**6. Accessibility, security and the rest (5 min).** Accessibility: keyboard navigation, focus management, ARIA roles, colour contrast. Security: XSS (escape output, CSP), CSRF tokens, auth tokens kept out of localStorage. Also offline behaviour, error states, analytics and internationalisation.",
+      "**Habit:** after each part, say one trade-off out loud: \"Cursor pagination is more stable when items are inserted, but you can't jump to page 10.\" Trade-offs are what separate an SDE II answer from a junior one."
+    ],
+    "title": "Frontend system design: the framework",
+    "type": "system-design"
+  },
+  {
+    "id": "bh-16-lps",
+    "date": "2026-12-23",
+    "followups": [
+      {
+        "a": "Customer Obsession, Ownership, Dive Deep, Deliver Results, Earn Trust and Have Backbone are asked in almost every loop. Prepare at least one strong story for each.",
+        "q": "Which principles come up most in Amazon interviews?"
+      },
+      {
+        "a": "Yes, but tell it from a different angle each time, and don't reuse the same story with the same interviewer. Eight strong stories can cover all 16.",
+        "q": "Can one story cover several principles?"
+      }
+    ],
+    "pattern": "Read daily until the loop",
+    "readMins": 4,
+    "reading": [
+      "Every Amazon interviewer scores you on a few of these, in every round, including the coding ones. For each principle, know what it means in one line and which of your stories proves it.",
+      "**1. Customer Obsession.** Start from the customer and work backwards. *Your story:* the accordion fix, where users were waiting 3–4 s.",
+      "**2. Ownership.** Act for the long term; never say \"that's not my job\". *Your story:* the dashboard load from 3.5 s to 1 s.",
+      "**3. Invent and Simplify.** Find simpler ways to do things. *Your story:* AI Mock Interviewer.",
+      "**4. Are Right, A Lot.** Good judgment; look for views that challenge yours. *Your story:* React Compiler Lab, when you doubted the search number.",
+      "**5. Learn and Be Curious.** Keep learning, and explore new ideas. *Your story:* building the compiler benchmark.",
+      "**6. Hire and Develop the Best.** Raise the bar on talent and coach others. *Story to find:* a time you mentored or helped a colleague.",
+      "**7. Insist on the Highest Standards.** Keep raising the bar and fix defects properly. *Your story:* adding the lint check after the LinkedIn comment.",
+      "**8. Think Big.** Bold direction that inspires results. *Story to find:* a bigger idea you pushed for.",
+      "**9. Bias for Action.** Speed matters; many decisions can be reversed. *Your story:* switching the interviewer to Gemini the same day the gateway blocked you.",
+      "**10. Frugality.** Do more with less. *Your story:* the same Gemini switch: free tier instead of a paid gateway.",
+      "**11. Earn Trust.** Listen, be candid, admit mistakes. *Your story:* replying \"you're right\" to the comment and fixing it publicly.",
+      "**12. Dive Deep.** Stay close to the details; check when numbers don't add up. *Your story:* tracing the slowdown to `Intl.NumberFormat`.",
+      "**13. Have Backbone; Disagree and Commit.** Challenge respectfully, then commit fully once decided. *Story to find:* a disagreement with a teammate or manager.",
+      "**14. Deliver Results.** Hit the key inputs, on time and at quality. *Your story:* any fix with a before/after number.",
+      "**15. Strive to be Earth's Best Employer.** Make work better for the people around you. *Story to find:* making your team's work easier or safer.",
+      "**16. Success and Scale Bring Broad Responsibility.** Consider the wider effects of what you build. *Story to find:* accessibility, privacy or security work.",
+      "**Gaps to fill:** 6, 8, 13, 15 and 16 need stories from your own experience. A failure story (it also covers Ownership and Earn Trust) is asked in almost every loop."
+    ],
+    "title": "Amazon's 16 Leadership Principles",
+    "type": "behavioural"
+  },
+  {
+    "id": "bh-star-accordion",
+    "date": "2026-12-23",
+    "followups": [
+      {
+        "a": "Have a before/after measurement with the same steps, on the same device, in a production build, and say that nothing else changed in that release.",
+        "q": "How do you know it was your change that fixed it?"
+      },
+      {
+        "a": "Have one honest answer ready, such as adding a performance budget or test so it can't regress, or measuring earlier.",
+        "q": "What would you do differently?"
+      },
+      {
+        "a": "Name a reaction you actually got: who noticed, what they said, or what changed for users.",
+        "q": "What did your manager or team think?"
+      },
+      {
+        "a": "Usually finding the real cause. Describe one wrong guess you ruled out before the real fix.",
+        "q": "What was the hardest part?"
+      }
+    ],
+    "pattern": "Customer Obsession · Dive Deep · Deliver Results",
+    "readMins": 3,
+    "reading": [
+      "**STAR+L** = Situation, Task, Action, Result, Learning. Aim for about 2 minutes. Most of the time goes on Action, and every Action line starts with \"I\", not \"we\".",
+      "**Situation (1 line):** a data-heavy section where opening an accordion took 3–4 seconds. *Fill in: which product area (described generically, because of the NDA) and who was affected.*",
+      "**Task (1 line):** *your goal, and whether someone asked or you took it on yourself.*",
+      "**Action (3–4 lines):** *I measured it with… / I found the cause was… / I changed… / I checked nothing broke by…*",
+      "**Result:** from 3–4 s to about 1 s. *Add any other numbers, and who noticed.*",
+      "**Learning (1 line):** *what you do differently now.*",
+      "**Delivery tips.** Say the number in the first 20 seconds, then explain how you got there. Keep client details generic. Stop after the Learning and let them ask; follow-ups are where you score."
+    ],
+    "title": "STAR story: the accordion fix (3–4 s → ~1 s)",
+    "type": "behavioural"
+  },
+  {
+    "id": "lc-11",
+    "algorithm": [
+      "Area between two lines = width × height, where width is the distance between their indexes and height is the shorter of the two: `(right - left) * Math.min(height[left], height[right])`.",
+      "Start with the widest container: `left` at the first line, `right` at the last.",
+      "Work out the area and keep the biggest one seen so far.",
+      "Move the pointer at the shorter line inward. Moving the taller one can never help: the shorter line still limits the height, and the width just got smaller.",
+      "Stop when the pointers meet."
+    ],
+    "code": "var maxArea = function (height) {\n    let max = 0;\n    let left = 0;\n    let right = height.length - 1;\n    while (left < right) {\n        let area = (right - left) * Math.min(height[left], height[right]);\n        max = Math.max(max, area);\n        if(height[right]>height[left]){\n            left++\n        }else{\n            right--\n        }\n    }\n    return max\n};",
+    "codeNote": "Your brute force, kept in comments in your file, was the O(n²) double loop. Say it out loud first in an interview, then give this version.",
+    "complexityWhy": "Each step moves one pointer inward, so the loop runs at most n − 1 times. Only a few variables, so O(1) space. The brute force checks every pair: O(n²), about 5 billion pairs at n = 100,000, which times out.",
+    "date": "2026-12-24",
+    "difficulty": "Medium",
+    "followups": [
+      {
+        "a": "When `height[left]` is shorter, every pair (left, k) with k < right has a smaller width and a height still capped at `height[left]`, so none can beat the area you just computed. You can drop `left` for good.",
+        "q": "Why is it safe to skip the pairs you never check?"
+      },
+      {
+        "a": "No. Any better container must use a line taller than both, strictly inside them, and you'll reach it whichever side you move, because neither current line can be part of a bigger pair.",
+        "q": "When the heights are equal, does it matter which pointer moves?"
+      },
+      {
+        "a": "Here you pick two lines and ignore the ones between them. In Trapping Rain Water every bar holds water based on the tallest bar on each side; it also uses two pointers, tracking leftMax and rightMax.",
+        "q": "How is this different from Trapping Rain Water (LeetCode 42)?"
+      },
+      {
+        "a": "Two loops over every pair, O(n²). At n = 100,000 that's about 5 billion area checks, far past the time limit.",
+        "q": "What's the brute force, and why is it too slow?"
+      }
+    ],
+    "mistakes": [
+      "Computed `max(height) * max(height)`: neither the width nor the limiting height. Area = (j − i) × min(height[i], height[j]).",
+      "Overwrote `max` each pass instead of comparing it with the current area.",
+      "Used `height[j] - height[i]` as the width. Width is the distance between indexes: `j - i`.",
+      "Kept the O(n²) loops and added the while loop after them, so it was still O(n²).",
+      "Always moved `left`, so `right` never left the last line. `[8,1,1,1,1,8,1]` returned 6 instead of 40.",
+      "Moved the taller line first (condition backwards). Always move the shorter one.",
+      "Said the two-pointer version was O(n²) time, O(n) space. It's O(n) time (one loop, pointers meet after n − 1 steps) and O(1) space (only a few variables). After optimising, recount the complexity; don't repeat the brute force's.",
+      "Explained skipping as \"water might spill\". The real reason: any pair that keeps the shorter line has less width and no more height, so it can't be bigger. Say it in one line."
+    ],
+    "pattern": "Two pointers",
+    "space": "O(1)",
+    "time": "O(n)",
+    "title": "11. Container With Most Water",
+    "type": "leetcode",
+    "url": "https://leetcode.com/problems/container-with-most-water/"
+  },
+  {
+    "id": "lc-49",
+    "algorithm": [
+      "Anagrams contain the same letters, so give each word a key that's identical for all its anagrams: sort its letters (\"eat\", \"tea\", \"ate\" → \"aet\").",
+      "Use a Map from key → array of words.",
+      "For each word: if the key isn't in the Map yet (`has`), create an array with the word; otherwise push the word onto the existing array.",
+      "Return the groups as an array of arrays: `[...map.values()]`."
+    ],
+    "code": "var groupAnagrams = function(strs) {\n    let wordMap = new Map();\n    const sortedLetters = strs.map(word => word.split('').sort().join(''));\n    for(let i = 0;i<sortedLetters.length;i++){\n        if(!wordMap.get(sortedLetters[i])){\n            wordMap.set(sortedLetters[i], [strs[i]])\n        }else{\n            wordMap.set(sortedLetters[i], [...wordMap.get(sortedLetters[i]), strs[i]])\n        }\n    }\n    return [...wordMap.values()]\n};",
+    "codeNote": "Passes. To improve: in the else branch, push onto `wordMap.get(key)` instead of copying the array (the Map holds a reference); check with `has()` instead of `!get()`; build each key inside one loop.",
+    "complexityWhy": "n words of up to k letters; sorting each word is k log k. The Map stores every word and every key, so space is the total number of characters, O(n · k), not O(n). With a 26-letter count key instead of sorting, time drops to O(n · k).",
+    "date": "2026-12-24",
+    "difficulty": "Medium",
+    "followups": [
+      {
+        "a": "Count letters in a 26-slot array: `count[ch.charCodeAt(0) - 97]++`, then key = `count.join('#')`. O(k) per word, O(n · k) total. The separator stops [1,11] and [11,1] both becoming \"111\".",
+        "q": "Can you build the key without sorting?"
+      },
+      {
+        "a": "Count key is faster for long words but only works for a fixed alphabet like a–z. Sorting works for any characters, including Unicode, and is simpler to write.",
+        "q": "Sorted key or count key: which would you choose?"
+      },
+      {
+        "a": "A Map has no inherited keys (an object has `constructor`, `__proto__` and so on), keeps insertion order, and has `has`, `get`, `set` and `size` built in. An object works here too, since the keys are strings.",
+        "q": "Why a Map rather than a plain object?"
+      },
+      {
+        "a": "Compare every pair of words to check whether they're anagrams: O(n² · k). The hash map turns that into one pass.",
+        "q": "What's the brute force?"
+      }
+    ],
+    "mistakes": [
+      "Used the word itself as the key, so every word got its own group. The key must be the same for all anagrams: sorted letters or letter counts.",
+      "Mixed `map.has()` with `map[key] = …`. Bracket assignment sets an object property, not a Map entry, so `has` was always false. Use `set` and `get` with a Map.",
+      "Returned the Map instead of an array of arrays. Use `[...map.values()]`.",
+      "Copied the whole array on every add (`[...arr, word]`). That's O(n²) if every word is an anagram; push onto the stored array instead.",
+      "Used `!map.get(key)` as the existence check. Works only because arrays are truthy; `has()` says what you mean.",
+      "Said space was O(n). The Map stores every word and key: O(n · k)."
+    ],
+    "pattern": "Hash map",
+    "space": "O(n · k)",
+    "time": "O(n · k log k)",
+    "title": "49. Group Anagrams",
+    "type": "leetcode",
+    "url": "https://leetcode.com/problems/group-anagrams/"
+  },
+  {
+    "id": "sd-comment-section",
+    "date": "2026-12-24",
+    "followups": [
+      {
+        "a": "Open a WebSocket or SSE connection per video while the section is visible. Don't insert new comments under the reader's eyes; show a \"5 new comments\" pill that loads them on tap, so the list doesn't jump.",
+        "q": "How would you add real-time new comments?"
+      },
+      {
+        "a": "Normalise the cache by comment id, so both places read one record. An optimistic update changes that record once.",
+        "q": "How do you keep the like count right when the same comment shows in two places?"
+      },
+      {
+        "a": "Only ever load pages via cursors, virtualise long lists, show an approximate count (\"2.1M\"), and lean on server-side ranking for Top. The client never holds them all.",
+        "q": "A video has 2 million comments. What changes?"
+      },
+      {
+        "a": "Render as text (React does this by default; never use dangerouslySetInnerHTML for user text). Sanitise on the server too, and set a Content Security Policy.",
+        "q": "How do you stop XSS in comments?"
+      }
+    ],
+    "pattern": "Framework practice",
+    "readMins": 4,
+    "reading": [
+      "**1. Requirements.** Functional: show comments under a video, post a comment, reply (YouTube nests one level: replies are flat under a top-level comment), like, sort by Top or Newest, \"load more\". Non-functional: thousands of comments on popular videos, fast first paint for the video (comments can load later), works on slow mobile networks, accessible by keyboard and screen reader. Ask: real-time updates, or refresh to see new ones? Assume new comments appear at the top for the poster only, and others see them on refresh.",
+      "**2. Components.** `CommentSection` (sort control, comment count) → `CommentComposer` (textarea, Post button) → `CommentList` → `CommentItem` (avatar, author, time, text, LikeButton, Reply button) → `ReplyThread` (\"View 12 replies\", lazy-loaded list of `CommentItem`, its own composer). `CommentItem` is reused for replies.",
+      "**3. Data and state.** Comment: `{ id, videoId, parentId | null, author: {id, name, avatarUrl}, text, createdAt, likeCount, likedByMe, replyCount }`. Server data (comments, replies) lives in a server cache keyed by `[videoId, sort, cursor]` and `[commentId, 'replies']`. Local state: the draft text, which threads are open. Normalise by id so liking a comment updates it everywhere it appears.",
+      "**4. API.** `GET /videos/:id/comments?sort=top&cursor=…&limit=20` → `{ items, nextCursor }`. `GET /comments/:id/replies?cursor=…`. `POST /videos/:id/comments { text, parentId? }` → the created comment. `PUT/DELETE /comments/:id/like`. Cursor pagination, because new comments shift offsets and would cause duplicates or gaps.",
+      "**5. Performance.** Load comments only when the section scrolls near the viewport (IntersectionObserver), so the video loads first. Fetch 20 at a time with infinite scroll or \"load more\". Load replies only when a thread is opened. Use **optimistic updates** for likes and new comments: show the change at once, and roll back with a message if the request fails. Virtualise the list if a user scrolls through thousands. Debounce nothing here; but disable Post while a request is in flight to stop double-posting.",
+      "**6. Accessibility and security.** Each comment is an `<article>` with the author and time as text; Like is a real `<button aria-pressed>`; \"View replies\" uses `aria-expanded`; after posting, move focus to the new comment or announce it with an `aria-live` region. Security: render comment text as **text, never HTML** (XSS); linkify URLs safely with `rel=\"nofollow noopener\"`; the server enforces length limits and rate limits; auth uses httpOnly cookies, not tokens in localStorage.",
+      "**Trade-offs to say out loud.** (1) Cursor vs offset: stable with new inserts, but no \"jump to page 10\". (2) Optimistic likes: instant feedback, but needs rollback. (3) Lazy-loading replies: faster first load, but an extra request when a thread opens. (4) Real-time via WebSocket vs refresh: live but costly at scale; polling or refresh is fine for comments."
+    ],
+    "title": "Design a YouTube-style comment section",
+    "type": "system-design"
+  },
+  {
+    "id": "bh-star-dashboard",
+    "date": "2026-12-24",
+    "followups": [
+      {
+        "a": "Tie it to the user: who waited, and how often. Ownership answers start from the customer's pain, not your curiosity.",
+        "q": "Why did you take this on if nobody asked?"
+      },
+      {
+        "a": "Explain the trade-off honestly: time-boxed, done between tasks, or agreed with your lead after showing the numbers.",
+        "q": "How did you prioritise it against your feature work?"
+      },
+      {
+        "a": "Name your guard: a performance test, a Lighthouse budget in CI, or monitoring. If there's none, say what you'd add.",
+        "q": "How do you know it hasn't regressed since?"
+      }
+    ],
+    "pattern": "Ownership · Insist on the Highest Standards",
+    "readMins": 3,
+    "reading": [
+      "Use it for \"Tell me about a time you went beyond your role\", \"a time you raised the bar\" or \"a time you improved performance\". Tell it from the **Ownership** angle, so it doesn't repeat the accordion story.",
+      "**Situation (1 line):** a dashboard that took 3.5 seconds to load. *Fill in: what the dashboard showed (described generically, because of the NDA) and who used it.*",
+      "**Task (1 line):** *was it assigned, or did you notice it and take it on yourself? \"Nobody had flagged it, but I saw…\" is the strongest Ownership opening.*",
+      "**Action (3–4 lines, each starting with \"I\"):** *I measured where the time went (which tool?) / I found the main cause was… / I changed… / I made sure it stays fast by… (a test, a budget, a monitor).*",
+      "**Result:** from 3.5 s to 1 s. *Add who noticed, and any other number (fewer requests, smaller bundle, fewer re-renders).*",
+      "**Learning (1 line):** *for example, \"I now measure before changing anything, and I set a performance budget so it can't slip back.\"*",
+      "**Tip:** the \"made sure it stays fast\" step is what turns a performance story into an *Insist on the Highest Standards* story. Have one real thing you did there."
+    ],
+    "title": "STAR story: dashboard load 3.5 s → 1 s",
+    "type": "behavioural"
+  },
+  {
+    "id": "lc-238",
+    "algorithm": [
+      "`answer[i]` = (product of everything to the left of i) × (product of everything to the right of i). No division needed.",
+      "Left pass: keep a running `left = 1`. At each i, write `answer[i] = left`, then `left *= nums[i]`. Writing before multiplying is the key: `nums[i]` itself is left out.",
+      "Right pass, from the end: keep `right = 1`. At each i, `answer[i] *= right`, then `right *= nums[i]`.",
+      "Example `[1,2,3,4]`: left products `[1,1,2,6]`, right products `[24,12,4,1]`, multiplied → `[24,12,8,6]`."
+    ],
+    "code": "var productExceptSelf = function (nums) {\n    let n = nums.length;\n    let answer = new Array(n).fill(1);\n    let left = 1;\n    for (let i = 0; i < n; i++) {\n        answer[i] = left;\n        left *= nums[i]\n    }\n    let right = 1;\n    for (let i = n - 1; i >= 0; i--) {\n        answer[i] *= right;\n        right *= nums[i]\n    }\n    return answer\n};",
+    "codeNote": "Written in a timed mock (26 Dec) with no running. Correct and optimal.",
+    "complexityWhy": "Two separate passes, so O(n) time. Only `left` and `right` beyond the output array, so O(1) extra space, not counting the output. The brute force (nested loops, multiply all j ≠ i) is O(n²) time, O(1) extra: about 10 billion multiplications at n = 100,000.",
+    "date": "2026-12-26",
+    "difficulty": "Medium",
+    "followups": [
+      {
+        "a": "Multiply everything and divide by nums[i]. It breaks on zeros: with one zero, only that index is non-zero (the product of the rest); with two or more zeros, everything is 0. That's why the question bans division.",
+        "q": "What if division were allowed?"
+      },
+      {
+        "a": "Yes, this solution: the output array holds the left products, and a single variable carries the right product. Only the output is O(n).",
+        "q": "Can you do it with O(1) extra space?"
+      },
+      {
+        "a": "Use BigInt in JavaScript, or work with logs, or ask whether modulo arithmetic is wanted. The stated constraint here guarantees a 32-bit fit.",
+        "q": "What if the products could overflow?"
+      },
+      {
+        "a": "Trapping Rain Water (max to the left and right), range-sum queries (prefix sums), and best time to buy and sell (running minimum).",
+        "q": "Where else does prefix/suffix appear?"
+      }
+    ],
+    "mistakes": [
+      "No clarifying questions before the approach. Ask about zeros, negatives and extra space first.",
+      "Gave the brute force only when asked, and called nested loops \"two pointers\" and multiplying \"adding\". Say it first and precisely.",
+      "Explained the idea abstractly (\"product of a particular self\") and didn't give concrete numbers when asked twice. Say the left and right arrays for the example out loud.",
+      "Suggested overwriting `nums` in the brute force, which breaks later products. Use a separate output array.",
+      "Said space was O(n). It's O(1) extra, not counting the output.",
+      "Said the zero is \"skipped\". It's multiplied in: products that include it become 0, and the zero's own index gets the product of the rest (9 for `[-1,1,0,-3,3]`)."
+    ],
+    "pattern": "Prefix / suffix products",
+    "space": "O(1) extra",
+    "time": "O(n)",
+    "title": "238. Product of Array Except Self (mock)",
+    "type": "leetcode",
+    "url": "https://leetcode.com/problems/product-of-array-except-self/"
+  },
+  {
+    "id": "bh-mock-feedback-1",
+    "date": "2026-12-26",
+    "followups": [
+      {
+        "a": "Found it in my own end-to-end testing with large data; raised it with the team; the client hit it later too. Prioritised it because expand-all crashed on real data.",
+        "q": "How did you find out about it, and why did you prioritise it?"
+      },
+      {
+        "a": "Virtualise the open rows so only visible ones render, flatten the nested data once into a lookup, and agree a lighter payload with the backend.",
+        "q": "It was still lagging. What would you do with two more weeks?"
+      }
+    ],
+    "pattern": "Ownership · Dive Deep",
+    "readMins": 2,
+    "reading": [
+      "**Question:** \"Tell me about a time you noticed a problem that affected your users, and nobody had asked you to fix it.\" You used the expand-all accordion story. The story is strong; the telling cost you.",
+      "**What worked:** you found it yourself through testing, raised it with the team, measured with React DevTools and the Profiler, and had a real result (3–4 s → ~1 s). You showed persistence when pushed.",
+      "**Fix 1, confidentiality.** You named a specific device and a retail partner, which identifies the client. Say \"a device, a retail partner, a country\".",
+      "**Fix 2, lead with the number.** Open with \"I cut a page's expand-all from 3–4 s to about 1 s\", then explain how. Keep it under 2 minutes.",
+      "**Fix 3, exact words.** You called it \"code splitting\". What you did was move open/closed state into separate Sets per level, then cache with TanStack Query.",
+      "**Fix 4, end strong.** Not \"the damage is done\" or \"I couldn't do much\". End with the next step you'd take (virtualising the list) and a one-line learning.",
+      "**Fix 5, structure.** Say the Task out loud (\"my goal was…\"), keep every action as \"I\", and finish with Learning."
+    ],
+    "title": "Mock 1 feedback: \"a problem nobody asked you to fix\"",
+    "type": "behavioural"
+  },
+  {
+    "id": "lc-20",
+    "algorithm": [
+      "Walk the string. Push every opening bracket onto a stack.",
+      "On a closing bracket: if the stack is empty, or its top isn't the matching opener, return false. Otherwise pop.",
+      "At the end, the string is valid only if the stack is empty (nothing left open).",
+      "Cleaner: a map `{ ')': '(', ']': '[', '}': '{' }`, so the check is one line: `stack.pop() !== pairs[ch]`. An odd length can return false straight away."
+    ],
+    "code": "var isValid = function (s) {\n    let parentheses = [];\n    for (let bracket of s) {\n        if (bracket === \"(\" || bracket === \"{\" || bracket === \"[\") {\n            parentheses.push(bracket)\n        } else {\n            if (!parentheses.length ||\n                (bracket === \"]\" && parentheses[parentheses.length - 1] !== \"[\") ||\n                (bracket === \"}\" && parentheses[parentheses.length - 1] !== \"{\") ||\n                (bracket === \")\" && parentheses[parentheses.length - 1] !== \"(\")) {\n                return false\n            } else {\n                parentheses.pop();\n            }\n        }\n    }\n    return !parentheses.length;\n};",
+    "codeNote": "Correct on the first try. Improve: a closing→opening map instead of three || checks, name the top (`.at(-1)`), early return for odd length.",
+    "complexityWhy": "One pass over the string. The stack can hold every character in the worst case (\"((((\"), so O(n) space.",
+    "date": "2026-12-28",
+    "difficulty": "Easy",
+    "followups": [
+      {
+        "a": "Add one entry to the closing→opening map and to the set of openers. That's why the map version is preferred.",
+        "q": "How would you also allow other pairs, like < > ?"
+      },
+      {
+        "a": "Only for a single bracket type: keep a counter (+1 for '(', −1 for ')', fail if it goes negative, valid if it ends at 0). With several types you need the stack to remember the order.",
+        "q": "Can you do it with O(1) space?"
+      },
+      {
+        "a": "Validating nested markup or JSON, matching HTML tags, and undo stacks: anything where the last thing opened must be the first closed.",
+        "q": "Where does this pattern show up in frontend work?"
+      }
+    ],
+    "mistakes": [
+      "No bugs. Style: the repeated `parentheses[parentheses.length - 1]` and three-way `||` would read better as a lookup map."
+    ],
+    "pattern": "Stack",
+    "space": "O(n)",
+    "time": "O(n)",
+    "title": "20. Valid Parentheses",
+    "type": "leetcode",
+    "url": "https://leetcode.com/problems/valid-parentheses/"
+  },
+  {
+    "id": "lc-424",
+    "algorithm": [
+      "Grow a window with `right`, counting each letter in a map, and track `maxFreq`, the count of the most common letter seen in the window.",
+      "A window is fixable if `window length − maxFreq ≤ k`: everything except the most common letter can be replaced.",
+      "If it isn't fixable, shrink from the left by one (decrease that letter's count, `left++`).",
+      "After each step, record the window length as a candidate answer."
+    ],
+    "code": "var characterReplacement = function(s, k) {\n    let left = 0, result = 0, maxFreq = 0;\n    let charFrequenceMap={};\n    for(let right = 0; right < s.length; right++){\n        charFrequenceMap[s[right]] = (charFrequenceMap[s[right]] || 0) + 1;\n        maxFreq = Math.max(maxFreq, charFrequenceMap[s[right]]);\n        while((right - left +1) - maxFreq > k){\n            charFrequenceMap[s[left]]--;\n            left++\n        }\n        result = Math.max(result, right-left+1);\n    }\n    return result\n};",
+    "codeNote": "Correct and optimal on the first try. The `while` only ever runs once per step, so `if` also works.",
+    "complexityWhy": "Each pointer only moves forward, so O(n). The map holds at most 26 uppercase letters, so space is O(26), constant.",
+    "date": "2026-12-28",
+    "difficulty": "Medium",
+    "followups": [
+      {
+        "a": "The answer only grows when a window beats the best length so far, which needs a letter count higher than the old maxFreq. A stale, too-high maxFreq can only keep the window at its current size; it can never produce a longer wrong answer.",
+        "q": "maxFreq is never decreased when the window shrinks. Why is the answer still right?"
+      },
+      {
+        "a": "Each step the window grows by 1. If it becomes invalid, removing one character from the left restores the previous valid size, so at most one shrink is ever needed.",
+        "q": "Why can the while be an if?"
+      },
+      {
+        "a": "Use a Map instead of a 26-slot array. Space becomes O(distinct characters) instead of O(1).",
+        "q": "What if the string had any Unicode characters, not just A–Z?"
+      },
+      {
+        "a": "Longest Substring Without Repeating Characters, Minimum Window Substring, Max Consecutive Ones III, Fruit Into Baskets.",
+        "q": "Which problems use the same 'valid window' idea?"
+      }
+    ],
+    "mistakes": [
+      "Thought maxFreq gets overwritten from the map when left moves. It doesn't: Math.max only ever raises it. A stale, too-high maxFreq is fine, because the answer only grows when some letter's real count beats the old maxFreq; until then the window just slides at the same size.",
+      "Said shrinking needs 'left - 1' removals. It's exactly 1: the window was valid, grew by one character, so one removal from the left restores the last valid length. That's why `if` works as well as `while`."
+    ],
+    "pattern": "Sliding window",
+    "space": "O(1)",
+    "time": "O(n)",
+    "title": "424. Longest Repeating Character Replacement",
+    "type": "leetcode",
+    "url": "https://leetcode.com/problems/longest-repeating-character-replacement/"
+  },
+  {
+    "id": "fe-promise-all",
+    "code": "function promiseAll(promises){\n    return new Promise((resolve, reject) => {\n        let results = [];\n        let promiseResolved = 0;\n        if(!promises.length) return resolve([])\n        for(let i = 0;i<promises.length;i++){\n            Promise.resolve(promises[i]).then(value => {\n                results[i] = value;\n                promiseResolved += 1;\n                if(promiseResolved === promises.length) return resolve(results)\n            }).catch(err => {\n                reject(err)\n            })\n        }\n    })\n}",
+    "date": "2026-12-28",
+    "followups": [
+      {
+        "a": "It also catches errors thrown inside your own .then callback, which here is actually fine (it rejects). The alternative is .then(onValue, reject), which only handles the input promise's rejection.",
+        "q": "Your .catch is after .then. What does it also catch, and what's the alternative?"
+      },
+      {
+        "a": "It never rejects. Each slot becomes { status: 'fulfilled', value } or { status: 'rejected', reason }, and you count both outcomes toward the total.",
+        "q": "How would promiseAllSettled differ?"
+      },
+      {
+        "a": "O(n) to attach the handlers. The total time is as long as the slowest promise, because they all run concurrently.",
+        "q": "What's the time complexity?"
+      },
+      {
+        "a": "Nothing happens: a promise settles only once, so later resolve/reject calls are ignored.",
+        "q": "What if a second promise rejects after the first?"
+      }
+    ],
+    "mistakes": [
+      "`return []` and then `return Promise.resolve([])` inside the executor: the executor's return value is ignored. You must call the resolve it gives you.",
+      "Used reject([]) for empty input. Promise.all([]) resolves to [].",
+      "A boolean `allResolved` can't track several items. Use a counter that ends at promises.length.",
+      "for...in gives string indices (and extra properties); for...of gives items, not indices. Use a classic for loop or forEach.",
+      "`new Promise(value)` throws: the constructor needs an executor function. Promise.resolve(value) is what wraps a value or a promise.",
+      "Assigned the .then chain to results[i], which stores promises, not values. Store the value inside .then.",
+      "`.catch(err => err)` / storing the error swallowed it, so promiseAll stayed pending forever. The catch must call the outer reject.",
+      "Confused the outer resolve/reject with callback params (`res(res)` calls the value as a function). In callbacks, the value is data.",
+      "Follow-up: thought the alternative to .catch was to return or throw. It's .then(onValue, reject), passing reject as the second argument (or shorten to .catch(reject)).",
+      "Follow-up: thought allSettled skips rejections and breaks early. It's the opposite: it waits for every item, stores {status:'fulfilled', value} or {status:'rejected', reason}, counts both, and never rejects."
+    ],
+    "reading": [
+      "Promise.all takes an array of promises or plain values and returns one promise. It resolves with all the values in their original order, or rejects with the first error.",
+      "How to build it:",
+      "1. Return a new Promise and do the work inside its executor, using the resolve and reject it gives you.",
+      "2. Empty input: resolve([]) straight away. Promise.all([]) succeeds, and otherwise nothing would ever settle.",
+      "3. State: a results array, plus a counter of finished items. Don't use results.length, because results[3] can be set before results[0], which makes the length 4 when only one item is done.",
+      "4. Loop with an index (classic for, or forEach). Wrap each item in Promise.resolve(item), so plain values like 5 work too.",
+      "5. In .then: store the value at results[i], increase the counter, and if counter === length, call resolve(results).",
+      "6. On any rejection, call the outer reject. A promise only settles once, so later rejections are ignored safely.",
+      "Why `let i` matters: each loop iteration gets its own i, so each callback writes to its own slot. With var, every callback would see the final i.",
+      "Polyfill version: the same function, plus `if (!Promise.all) Promise.all = promiseAll`."
+    ],
+    "title": "promiseAll from scratch",
+    "type": "frontend",
+    "pattern": "Promises / async JS",
+    "readMins": 4
+  }
 ]

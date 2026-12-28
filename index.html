@@ -151,6 +151,7 @@ function drawList() {
 $('list').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) openEntry(b.dataset.id); });
 
 // ---------- detail ----------
+const paras = r => Array.isArray(r) ? r : String(r || '').split(/\n\s*\n/).filter(Boolean);
 const fuHtml = e => e.followups?.length ? `<div class="sec fu"><h3>Interview follow-up questions</h3>${e.followups.map(f => `<details><summary>${md(f.q)}</summary><p>${md(f.a)}</p></details>`).join('')}</div>` : '';
 function detailHtml(e) {
   const head = `<button class="back" id="back">← ${LABEL[e.type]}</button>
@@ -165,7 +166,10 @@ function detailHtml(e) {
     ${e.mistakes?.length ? `<div class="sec"><h3>Mistakes I made</h3><ul class="mis">${e.mistakes.map(s => `<li>${md(s)}</li>`).join('')}</ul></div>` : ''}
     ${fuHtml(e)}`;
   } else {
-    body = `<div class="sec read">${(e.reading || []).map(p => `<p>${md(p)}</p>`).join('')}</div>${fuHtml(e)}`;
+    body = `<div class="sec read">${paras(e.reading).map(p => `<p>${md(p)}</p>`).join('')}</div>
+    ${e.code ? `<div class="sec"><h3>${esc(e.codeLabel || 'My final code')}</h3><pre><code>${esc(e.code)}</code></pre></div>` : ''}
+    ${e.mistakes?.length ? `<div class="sec"><h3>Mistakes I made</h3><ul class="mis">${e.mistakes.map(s => `<li>${md(s)}</li>`).join('')}</ul></div>` : ''}
+    ${fuHtml(e)}`;
   }
   const box = reviews[e.id]?.box ?? -1, nextIn = STEPS[Math.min(box + 1, STEPS.length - 1)];
   return head + body + `<div class="bar"><button id="listen" aria-pressed="${listening}">${listening ? 'Stop' : 'Listen'}</button><button id="again">Again tomorrow</button><button class="ok" id="done">Revised · ${nextIn}d</button></div>`;
@@ -194,7 +198,7 @@ function speechText(e) {
   const fu = (e.followups || []).flatMap(f => [f.q, f.a]);
   if (e.type === 'leetcode') return [e.title, 'Algorithm.', ...(e.algorithm || []), `Time: ${e.time}. Space: ${e.space}.`, e.complexityWhy,
     ...(e.mistakes?.length ? ['Mistakes to avoid.', ...e.mistakes] : []), ...(fu.length ? ['Follow-up questions.', ...fu] : [])].filter(Boolean).map(plain);
-  return [e.title, ...(e.reading || []), ...(fu.length ? ['Follow-up questions.', ...fu] : [])].map(plain);
+  return [e.title, ...paras(e.reading), ...(e.mistakes?.length ? ['Mistakes to avoid.', ...e.mistakes] : []), ...(fu.length ? ['Follow-up questions.', ...fu] : [])].map(plain);
 }
 function stopSpeech() { try { synth && synth.cancel(); } catch {} }
 function toggleListen() {
