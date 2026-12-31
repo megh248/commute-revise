@@ -52,6 +52,7 @@ main{max-width:680px;margin:0 auto;padding:16px}
 <nav><div class="in" role="tablist">
   <button role="tab" data-t="leetcode" aria-selected="true">LeetCode <small id="n-leetcode"></small></button>
   <button role="tab" data-t="system-design" aria-selected="false">System design <small id="n-system-design"></small></button>
+  <button role="tab" data-t="fundamentals" aria-selected="false">Fundamentals <small id="n-fundamentals"></small></button>
   <button role="tab" data-t="frontend" aria-selected="false">Frontend <small id="n-frontend"></small></button>
   <button role="tab" data-t="backend" aria-selected="false">Backend <small id="n-backend"></small></button>
   <button role="tab" data-t="behavioural" aria-selected="false">Behavioural <small id="n-behavioural"></small></button>
@@ -115,6 +116,34 @@ main{max-width:680px;margin:0 auto;padding:16px}
 
 <style>
 #detail[hidden]{display:none}
+.viz{border:1px solid var(--line);border-radius:14px;background:var(--tint);padding:12px}
+.viz svg{display:block;width:100%;height:auto;font:600 11px "Instrument Sans",system-ui,sans-serif}
+.viz .n rect,.viz .n circle{fill:var(--card);stroke:var(--line);stroke-width:1.5;transition:stroke .2s,fill .2s}
+.viz .n text{fill:var(--ink);font-size:11.5px}
+.viz text.s{fill:var(--soft);font-weight:400;font-size:10px}
+.viz .n.on rect,.viz .n.on circle{stroke:var(--acc);stroke-width:2.5}
+.viz .n.dead rect{stroke-dasharray:4 3;opacity:.45}
+.viz .wire{stroke:var(--soft);stroke-width:1.5;opacity:.55}
+.viz .wire.dash{stroke-dasharray:4 4}
+.viz .wire.broken{stroke:#d64545;stroke-dasharray:3 6;opacity:1}
+.viz .dot{fill:var(--acc)}.viz .dot.bad{fill:#d64545}
+.viz .ring{fill:none;stroke:var(--soft);stroke-width:1.5;opacity:.5;stroke-dasharray:3 5}
+.viz .bucket{fill:var(--card);stroke:var(--soft);stroke-width:1.5}
+.viz .tok{fill:var(--acc)}
+.viz .log text{font-size:11px}.viz .log .ok{fill:#1f9d55}.viz .log .bad{fill:#d64545}
+.viz .msg{fill:var(--acc)}
+.viz .bar{fill:var(--acc)}
+.viz .h{fill:var(--ink);font-size:12px}
+.viz .mono{fill:var(--ink);font:400 10px ui-monospace,Menlo,monospace}
+.viz .tb{fill:var(--card);stroke:var(--line)}.viz .tb2{fill:var(--card);stroke:var(--line);opacity:.85}
+.viz .cut{fill:#d64545}
+.vbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.vbtns button{font-size:14px;min-height:40px;padding:0 12px}
+.vbtns button:disabled{opacity:.5}
+.vin{display:flex;align-items:center;gap:6px;font-size:14px}
+.vin input{width:90px;min-height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;background:var(--card);color:var(--ink)}
+.vout{margin:10px 2px 0;font-size:15px;min-height:3em}
+.fnum{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--acc-ink);font-size:13px;margin-right:8px;vertical-align:2px}
 .back{border:0;background:none;padding:0;color:var(--soft);min-height:44px}
 #detail h2{font-size:clamp(30px,8vw,40px);margin-top:6px}
 #detail .sub{color:var(--soft);font-size:14px;margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -142,6 +171,7 @@ ul.mis{margin:0;padding-inline-start:20px}ul.mis li{margin-top:6px}
 </main>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<script src="fundamentals.js"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -156,10 +186,13 @@ const store = {
   get(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
-const LABEL = {'leetcode': 'LeetCode', 'system-design': 'System design', 'frontend': 'Frontend', 'backend': 'Backend', 'behavioural': 'Behavioural'};
-const EMPTY = {'leetcode': 'Problems you solve appear here after each study session.', 'system-design': 'System design topics appear here after a design session.', 'frontend': 'Frontend topics appear here after a frontend session.', 'backend': 'Backend and database topics appear here after a study session.', 'behavioural': 'Leadership Principles and your STAR stories appear here.'};
+const LABEL = {'leetcode': 'LeetCode', 'system-design': 'System design', 'fundamentals': 'Fundamentals', 'frontend': 'Frontend', 'backend': 'Backend', 'behavioural': 'Behavioural'};
+const EMPTY = {'fundamentals': 'Visual system design basics.', 'leetcode': 'Problems you solve appear here after each study session.', 'system-design': 'System design topics appear here after a design session.', 'frontend': 'Frontend topics appear here after a frontend session.', 'backend': 'Backend and database topics appear here after a study session.', 'behavioural': 'Leadership Principles and your STAR stories appear here.'};
 
-let entries = store.get('cr.entries', []);
+// fundamentals ship with the app (fundamentals.js); staggered so two a day come due for revision
+const FUND = (window.CR_FUND?.entries || []).map(e => ({...e, date: addDays('2027-01-01', Math.floor((e.order - 1) / 2))}));
+const withFund = list => [...(list || []).filter(e => e.type !== 'fundamentals'), ...FUND];
+let entries = withFund(store.get('cr.entries', []));
 let reviews = store.get('cr.rev', {});
 let tab = 'leetcode', open = null, db = null, listening = false;
 
@@ -168,7 +201,7 @@ const inClaude = () => !!(window.claude && window.claude.use);
 async function loadStatic() {
   try {
     const r = await fetch('entries.json', {cache: 'no-cache'});
-    if (r.ok) { entries = await r.json(); store.set('cr.entries', entries); render(); return; }
+    if (r.ok) { const j = await r.json(); store.set('cr.entries', j); entries = withFund(j); render(); return; }
   } catch {}
   if (inClaude()) return loadDb();
   render();
@@ -177,7 +210,7 @@ async function loadDb() {
   const t = setTimeout(() => { if (!entries.length) $('sub').textContent = 'Still connecting…'; }, 10000);
   db = await window.claude.use('db');
   if (!db) { clearTimeout(t); $('sub').textContent = 'Sign in to Claude to load your entries.'; return; }
-  db.collection('entries').onSnapshot(s => { clearTimeout(t); entries = s.docs.map(d => ({id: d.id, ...d.data()})); store.set('cr.entries', entries); render(); },
+  db.collection('entries').onSnapshot(s => { clearTimeout(t); const j = s.docs.map(d => ({id: d.id, ...d.data()})); store.set('cr.entries', j); entries = withFund(j); render(); },
     () => { clearTimeout(t); $('sub').textContent = 'Could not load. Showing saved entries.'; });
   db.collection('revisions').onSnapshot(s => {
     if (s.metadata && s.metadata.fromCache && !s.docs.length) return;
@@ -383,8 +416,14 @@ const isDue = e => dueOf(e) <= today();
 
 // ---------- list ----------
 function drawList() {
-  const list = entries.filter(e => e.type === tab).sort((a, b) => (isDue(b) - isDue(a)) || b.date.localeCompare(a.date));
+  const list = entries.filter(e => e.type === tab).sort((a, b) => tab === 'fundamentals' ? a.order - b.order : (isDue(b) - isDue(a)) || b.date.localeCompare(a.date));
   if (!list.length) { $('list').innerHTML = quizCard() + `<p class="empty">${EMPTY[tab]}</p>`; return; }
+  if (tab === 'fundamentals') {
+    const cards = list.map(e => `<button class="item fcard" data-id="${esc(e.id)}"><div class="row"><b><span class="fnum">${e.order}</span>${esc(e.title)}</b><span>${e.readMins} min</span></div>
+      <div class="tags">${isDue(e) ? '<span class="tag due">Revise today</span>' : reviews[e.id] ? `<span class="tag">Next: ${esc(nice(dueOf(e)))}</span>` : '<span class="tag">New</span>'}<span class="tag">Interactive</span></div></button>`).join('');
+    $('list').innerHTML = quizCard() + `<h2 class="dayh">System design fundamentals</h2><p class="note">Tap a topic, then play with the diagram. Each one joins your revision schedule.</p>` + cards;
+    return;
+  }
   const dueList = list.filter(isDue), rest = list.filter(e => !isDue(e));
   const item = e => `<button class="item" data-id="${esc(e.id)}"><div class="row"><b>${esc(e.title)}</b><span>${esc(nice(e.date))}</span></div>
     <div class="tags">${isDue(e) ? '<span class="tag due">Revise today</span>' : `<span class="tag">Next: ${esc(nice(dueOf(e)))}</span>`}${e.difficulty ? `<span class="tag">${esc(e.difficulty)}</span>` : ''}${e.pattern ? `<span class="tag">${esc(e.pattern)}</span>` : ''}${e.readMins ? `<span class="tag">${esc(e.readMins)} min read</span>` : ''}</div></button>`;
@@ -399,9 +438,14 @@ const fuHtml = e => e.followups?.length ? `<div class="sec fu"><h3>Interview fol
 function detailHtml(e) {
   const head = `<button class="back" id="back">← ${LABEL[e.type]}</button>
     <h2>${esc(e.title)}</h2>
-    <div class="sub"><span>${esc(nice(e.date))}</span>${e.difficulty ? `<span class="tag">${esc(e.difficulty)}</span>` : ''}${e.pattern ? `<span class="tag">${esc(e.pattern)}</span>` : ''}${e.readMins ? `<span class="tag">${esc(e.readMins)} min read</span>` : ''}${/^https:\/\//.test(e.url || '') ? `<a href="${esc(e.url)}">Open problem</a>` : ''}</div>`;
+    <div class="sub">${e.type === 'fundamentals' ? '' : `<span>${esc(nice(e.date))}</span>`}${e.difficulty ? `<span class="tag">${esc(e.difficulty)}</span>` : ''}${e.pattern ? `<span class="tag">${esc(e.pattern)}</span>` : ''}${e.readMins ? `<span class="tag">${esc(e.readMins)} min read</span>` : ''}${/^https:\/\//.test(e.url || '') ? `<a href="${esc(e.url)}">Open problem</a>` : ''}</div>`;
   let body;
-  if (e.type === 'leetcode') {
+  if (e.type === 'fundamentals') {
+    const v = window.CR_FUND?.viz[e.viz];
+    body = `${v ? `<div class="sec viz" data-viz="${esc(e.viz)}">${v.html}</div>` : ''}
+    <div class="sec read">${paras(e.reading).map(p => `<p>${md(p)}</p>`).join('')}</div>
+    ${fuHtml(e)}`;
+  } else if (e.type === 'leetcode') {
     body = `
     <div class="sec"><h3>Algorithm, in plain words</h3><ol class="steps">${(e.algorithm || []).map(s => `<li>${md(s)}</li>`).join('')}</ol></div>
     <div class="sec"><h3>Complexity</h3><div class="cx"><div><b>${esc(e.time)}</b><span>time</span></div><div><b>${esc(e.space)}</b><span>space</span></div></div>${e.complexityWhy ? `<p class="note">${md(e.complexityWhy)}</p>` : ''}</div>
@@ -420,6 +464,7 @@ function detailHtml(e) {
 function openEntry(id) {
   open = entries.find(e => e.id === id); if (!open) return;
   $('list').hidden = true; $('detail').hidden = false; $('detail').innerHTML = detailHtml(open); scrollTo(0, 0);
+  if (open.type === 'fundamentals') { const el = $('detail').querySelector('.viz'), v = window.CR_FUND?.viz[open.viz]; try { v?.init?.(el); } catch (err) { console.error(err); } }
 }
 function closeEntry() { stopSpeech(); listening = false; open = null; $('detail').hidden = true; $('list').hidden = false; render(); }
 $('detail').addEventListener('click', ev => {
@@ -462,7 +507,8 @@ function toggleListen() {
 function render() {
   const due = entries.filter(isDue).length;
   $('due').innerHTML = `<b>${due}</b>to revise today`;
-  $('sub').textContent = entries.length ? `${entries.length} entr${entries.length > 1 ? 'ies' : 'y'} · latest ${nice(entries.map(e => e.date).sort().at(-1))}` : 'No entries yet.';
+  const own = entries.filter(e => e.type !== 'fundamentals');
+  $('sub').textContent = own.length ? `${own.length} entr${own.length > 1 ? 'ies' : 'y'} · latest ${nice(own.map(e => e.date).sort().at(-1))}` : 'No entries yet.';
   Object.keys(LABEL).forEach(t => { const n = entries.filter(e => e.type === t).length; $('n-' + t).textContent = n ? `(${n})` : ''; });
   if (!open && $('stats').hidden && $('quiz').hidden) drawList();
   drawGame();
