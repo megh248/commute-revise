@@ -598,5 +598,85 @@
     "type": "frontend",
     "pattern": "Promises / async JS",
     "readMins": 4
+  },
+  {
+    "id": "be-sql-read",
+    "type": "backend",
+    "date": "2026-12-31",
+    "title": "SQL basics: read one table",
+    "pattern": "SQL",
+    "readMins": 3,
+    "reading": [
+      "A database table is like an array of objects. Each row is one object, and each column is a key.",
+      "The words, and what they are in JavaScript:",
+      "1. `SELECT` picks the columns, like .map().",
+      "2. `FROM` picks the table.",
+      "3. `WHERE` keeps the rows where the condition is true, like .filter().",
+      "4. `ORDER BY` sorts, like .sort(). ASC is smallest first, DESC is biggest first.",
+      "5. `LIMIT 3` keeps the first 3 rows, like .slice(0, 3).",
+      "The written order is fixed: SELECT, FROM, WHERE, ORDER BY, LIMIT.",
+      "Example: `SELECT product_id, quantity FROM stock WHERE quantity < 10 ORDER BY quantity ASC`. Read it as: from stock, keep the rows below 10, sort them, and show these two columns.",
+      "Small rules: compare with one =, not ===. Text goes in single quotes, like 'Soap', and numbers have no quotes. Use AND when both conditions must be true.",
+      "One sentence to remember: FROM picks the table, WHERE keeps some rows, SELECT picks the columns, ORDER BY sorts them."
+    ],
+    "codeLabel": "Examples",
+    "code": "-- Every column of every warehouse\nSELECT * FROM warehouses;\n\n-- One product, found by its name\nSELECT * FROM products\nWHERE name = 'Soap';\n\n-- Two conditions\nSELECT * FROM stock\nWHERE warehouse_id = 3 AND quantity >= 30;\n\n-- The row with the highest quantity\nSELECT * FROM stock\nORDER BY quantity DESC\nLIMIT 1;",
+    "followups": [
+      {
+        "q": "How do you get only the row with the highest quantity?",
+        "a": "Sort by quantity with the biggest first, then keep one row: ORDER BY quantity DESC LIMIT 1."
+      },
+      {
+        "q": "What is the difference between WHERE and SELECT?",
+        "a": "WHERE chooses which rows you get. SELECT chooses which columns you see."
+      },
+      {
+        "q": "Why use single quotes in WHERE name = 'Soap'?",
+        "a": "Single quotes mean text. In Postgres, double quotes mean a column or table name, so \"Soap\" gives a 'column does not exist' error."
+      }
+    ]
+  },
+  {
+    "id": "be-sql-change",
+    "type": "backend",
+    "date": "2026-12-31",
+    "title": "SQL basics: add, change and delete safely",
+    "pattern": "SQL / CRUD",
+    "readMins": 4,
+    "reading": [
+      "CRUD is the four basic actions: Create (`INSERT`), Read (`SELECT`), Update (`UPDATE`) and Delete (`DELETE`).",
+      "1. `INSERT INTO products (sku, name) VALUES ('OIL-1L', 'Oil 1 L')` adds a row. Leave out the id, because the database fills it in.",
+      "2. `UPDATE stock SET quantity = 10 WHERE product_id = 1 AND warehouse_id = 2` changes rows. SET says what changes, and WHERE says which rows.",
+      "3. `DELETE FROM stock WHERE quantity < 5` removes whole rows. There is no SET and no column list.",
+      "Without WHERE, UPDATE changes every row and DELETE removes every row.",
+      "The safe habit: first run a SELECT with the same WHERE, check that those are the rows you mean, and only then run the UPDATE or DELETE.",
+      "JavaScript's .filter() says what to keep, but DELETE says what to remove.",
+      "The new value can use the old one: `SET quantity = quantity - 1`. This is safer than writing a fixed number, because it always works from the latest value. A fixed number could overwrite a change that someone else made a moment earlier.",
+      "To never sell more than you have, add the check to the same UPDATE: `AND quantity >= 3`. If there isn't enough stock, no row matches and nothing changes. The backend sees 0 rows changed and answers 'Not enough stock'."
+    ],
+    "codeLabel": "Queries I wrote",
+    "code": "-- A customer buys 3 Milk from warehouse 1 (20 becomes 17)\nUPDATE stock\nSET quantity = quantity - 3\nWHERE product_id = 1 AND warehouse_id = 1;\n\n-- 10 more Soap arrive in warehouse 2 (8 becomes 18)\nUPDATE stock\nSET quantity = quantity + 10\nWHERE product_id = 3 AND warehouse_id = 2;\n\n-- Remove every stock row below 5\nDELETE FROM stock WHERE quantity < 5;",
+    "followups": [
+      {
+        "q": "What happens if you run UPDATE without WHERE?",
+        "a": "It changes every row in the table. DELETE without WHERE removes every row."
+      },
+      {
+        "q": "How do you make sure an UPDATE or DELETE touches the right rows?",
+        "a": "Run a SELECT with the same WHERE first and check the rows. Then run the UPDATE or DELETE."
+      },
+      {
+        "q": "Why write quantity = quantity - 1 and not quantity = 19?",
+        "a": "It uses the latest value in the database. With a fixed number, you could overwrite a change someone else made just before you."
+      },
+      {
+        "q": "Two people buy the last item at the same moment. How do you stop overselling?",
+        "a": "Check and reduce in one UPDATE: SET quantity = quantity - 1 WHERE ... AND quantity >= 1. Only one of them changes a row. The other changes 0 rows and gets 'Not enough stock'."
+      },
+      {
+        "q": "What does CRUD stand for?",
+        "a": "Create, Read, Update, Delete. In SQL: INSERT, SELECT, UPDATE, DELETE."
+      }
+    ]
   }
 ]

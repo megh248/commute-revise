@@ -53,6 +53,7 @@ main{max-width:680px;margin:0 auto;padding:16px}
   <button role="tab" data-t="leetcode" aria-selected="true">LeetCode <small id="n-leetcode"></small></button>
   <button role="tab" data-t="system-design" aria-selected="false">System design <small id="n-system-design"></small></button>
   <button role="tab" data-t="frontend" aria-selected="false">Frontend <small id="n-frontend"></small></button>
+  <button role="tab" data-t="backend" aria-selected="false">Backend <small id="n-backend"></small></button>
   <button role="tab" data-t="behavioural" aria-selected="false">Behavioural <small id="n-behavioural"></small></button>
 </div></nav>
 
@@ -155,8 +156,8 @@ const store = {
   get(k, f) { try { return JSON.parse(localStorage.getItem(k)) ?? f; } catch { return f; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 };
-const LABEL = {'leetcode': 'LeetCode', 'system-design': 'System design', 'frontend': 'Frontend', 'behavioural': 'Behavioural'};
-const EMPTY = {'leetcode': 'Problems you solve appear here after each study session.', 'system-design': 'System design topics appear here after a design session.', 'frontend': 'Frontend topics appear here after a frontend session.', 'behavioural': 'Leadership Principles and your STAR stories appear here.'};
+const LABEL = {'leetcode': 'LeetCode', 'system-design': 'System design', 'frontend': 'Frontend', 'backend': 'Backend', 'behavioural': 'Behavioural'};
+const EMPTY = {'leetcode': 'Problems you solve appear here after each study session.', 'system-design': 'System design topics appear here after a design session.', 'frontend': 'Frontend topics appear here after a frontend session.', 'backend': 'Backend and database topics appear here after a study session.', 'behavioural': 'Leadership Principles and your STAR stories appear here.'};
 
 let entries = store.get('cr.entries', []);
 let reviews = store.get('cr.rev', {});
