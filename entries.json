@@ -678,5 +678,95 @@
         "a": "Create, Read, Update, Delete. In SQL: INSERT, SELECT, UPDATE, DELETE."
       }
     ]
+  },
+  {
+    "id": "be-sql-group",
+    "type": "backend",
+    "date": "2027-01-01",
+    "title": "SQL totals: GROUP BY, WHERE or HAVING",
+    "pattern": "SQL / grouping",
+    "readMins": 4,
+    "reading": [
+      "`SUM(quantity)` adds up a column, like .reduce(). COUNT counts rows, like .length. Without GROUP BY, many rows go in and one row comes out.",
+      "`GROUP BY warehouse_id` makes one pile of rows per warehouse, then gives one result row per pile. Warehouse 1 has 20, 50 and 12, so its row is 82.",
+      "Before writing, ask three questions:",
+      "1. Does the question ask for a total or a count? If not, you need no SUM, no GROUP BY and no HAVING. A plain WHERE is enough.",
+      "2. One result row for each what? That column goes in GROUP BY. It must be a column you can see in the table, never a SUM or COUNT.",
+      "3. For each condition: can I check it by looking at one single row? If yes, use WHERE. If you must add or count rows first, use HAVING.",
+      "WHERE removes rows before the piles are made. HAVING removes piles after the totals are known. So SUM and COUNT never go inside WHERE.",
+      "The fixed order: SELECT, FROM, JOIN, WHERE, GROUP BY, HAVING, ORDER BY.",
+      "Build it one step at a time. First show the rows, then make the piles, then filter the totals. Run it after each step and look at the rows.",
+      "A product with no stock row does not appear in the result, because there is no row to put in a pile."
+    ],
+    "codeLabel": "Queries to remember",
+    "code": "-- Products with a total below 20 (I wrote this one)\nSELECT product_id, SUM(quantity) AS total\nFROM stock\nGROUP BY product_id\nHAVING SUM(quantity) < 20;\n\n-- Both conditions: use only rows of 10 or more,\n-- then keep warehouses with a total above 72\nSELECT warehouse_id, SUM(quantity) AS total\nFROM stock\nWHERE quantity >= 10\nGROUP BY warehouse_id\nHAVING SUM(quantity) > 72;\n\n-- Warehouses with more than 2 stock rows\nSELECT warehouse_id, COUNT(*) AS total\nFROM stock\nGROUP BY warehouse_id\nHAVING COUNT(*) > 2;",
+    "mistakes": [
+      "Put SUM and COUNT inside WHERE. A condition on a total goes in HAVING.",
+      "Forgot GROUP BY when the question said 'for each warehouse'.",
+      "Wrote GROUP BY SUM(quantity). GROUP BY takes a real column, such as warehouse_id.",
+      "Added SUM and GROUP BY when the question only asked for single rows.",
+      "Wrote > 10 for '10 or more'. It is >= 10."
+    ],
+    "followups": [
+      {
+        "q": "What is the difference between WHERE and HAVING?",
+        "a": "WHERE filters single rows before grouping. HAVING filters groups after their totals are known."
+      },
+      {
+        "q": "'Warehouses with more than 2 stock rows': WHERE or HAVING?",
+        "a": "HAVING COUNT(*) > 2, because you have to count the rows first."
+      },
+      {
+        "q": "'Stock rows with a quantity below 10': WHERE or HAVING?",
+        "a": "WHERE quantity < 10, because you can check it by looking at one row."
+      },
+      {
+        "q": "Can one query use both WHERE and HAVING?",
+        "a": "Yes. WHERE picks the rows that go into the groups, and HAVING then filters the groups by their totals."
+      },
+      {
+        "q": "How do you build a query with totals?",
+        "a": "One step at a time: show the rows, group them and add them up, then filter the totals. Check the result after each step."
+      }
+    ]
+  },
+  {
+    "id": "be-sql-join",
+    "type": "backend",
+    "date": "2027-01-01",
+    "title": "SQL joins: connect two tables",
+    "pattern": "SQL / JOIN",
+    "readMins": 3,
+    "reading": [
+      "The stock table only says 'product 1'. The name 'Milk 1 L' is in products. A JOIN looks it up.",
+      "In JavaScript it is `products.find(p => p.id === s.product_id)`. In SQL, the same match goes after ON: `JOIN products p ON p.id = s.product_id`.",
+      "ON says which row in one table matches which row in the other.",
+      "How to find the link: a column called something_id points to the id of the 'something' table. So product_id points to products.id, and warehouse_id points to warehouses.id.",
+      "Which table to join? Ask which table has the name you need. For the warehouse name, join warehouses, not products.",
+      "Join only when you need something from the other table. For warehouse_id and a total, the stock table alone is enough.",
+      "Short names: after `FROM stock s`, write s.quantity. You can only use short names that you created in FROM or JOIN.",
+      "A condition on single rows still goes in WHERE, after the JOIN."
+    ],
+    "codeLabel": "Examples",
+    "code": "-- Product name and quantity, below 10\nSELECT p.name, s.quantity\nFROM stock s\nJOIN products p ON p.id = s.product_id\nWHERE s.quantity < 10;\n\n-- Warehouse name and quantity, for product 1\nSELECT w.name, s.quantity\nFROM stock s\nJOIN warehouses w ON w.id = s.warehouse_id\nWHERE s.product_id = 1;",
+    "mistakes": [
+      "Joined products when the question asked for the warehouse name.",
+      "Forgot the condition for product 1.",
+      "Joined warehouses when stock already had everything I needed."
+    ],
+    "followups": [
+      {
+        "q": "What does ON do in a join?",
+        "a": "It says which row in one table matches which row in the other, such as p.id = s.product_id."
+      },
+      {
+        "q": "How do you find the right columns for ON?",
+        "a": "Look for the something_id column. It points to the id of the 'something' table."
+      },
+      {
+        "q": "When do you not need a join?",
+        "a": "When every column you need is already in one table, for example warehouse_id and its total from stock."
+      }
+    ]
   }
 ]
