@@ -768,5 +768,131 @@
         "a": "When every column you need is already in one table, for example warehouse_id and its total from stock."
       }
     ]
+  },
+  {
+    "id": "be-sql-left-join",
+    "type": "backend",
+    "date": "2027-01-02",
+    "title": "LEFT JOIN: keep rows with no match",
+    "pattern": "SQL / LEFT JOIN",
+    "readMins": 4,
+    "reading": [
+      "`JOIN` keeps only the rows that match on both sides. `LEFT JOIN` keeps every row of the first table, even with no match. The missing values become NULL.",
+      "The left table is the one in FROM. Read it as a sentence: give me every [FROM table], with its [joined table] if it has any.",
+      "So for every warehouse, including empty ones, write `FROM warehouses w LEFT JOIN stock s`. If you start from stock, an empty warehouse is still missing.",
+      "SUM of nothing is NULL, not 0. `COALESCE(SUM(s.quantity), 0)` turns it into 0, like ?? 0 in JavaScript.",
+      "To count matches, use `COUNT(s.warehouse_id)`, a column from the second table. Counting all rows gives Salt 1, because its empty row is still one row. COUNT of a column skips NULL, so Salt gets 0.",
+      "Where does a condition on the second table go? In ON, with AND: `ON s.warehouse_id = w.id AND s.product_id = 1`. ON decides what gets matched, and the first table's rows always stay.",
+      "In WHERE, the same condition removes rows after the join. Gurugram has only Rice, Soap and Tea, so WHERE product_id = 1 removes all of them and Gurugram disappears.",
+      "The main exception is `WHERE s.product_id IS NULL`. It finds only the rows with no match, such as products with no stock.",
+      "Sort by the finished total: ORDER BY total DESC. Plain SUM can be NULL, and Postgres puts NULL first with DESC, so an empty warehouse would jump to the top.",
+      "Group by the id first, then the name: `GROUP BY p.id, p.name`. Two products can have the same name, and grouping by name alone mixes them together."
+    ],
+    "codeLabel": "Queries to remember",
+    "code": "-- Level 2: every warehouse with its total, even if empty\nSELECT w.name AS warehouse, COALESCE(SUM(s.quantity), 0) AS total\nFROM warehouses w\nLEFT JOIN stock s ON s.warehouse_id = w.id\nGROUP BY w.id, w.name\nORDER BY total DESC;\n\n-- Level 3: products with low stock, Salt included as 0\nSELECT p.name AS product, COALESCE(SUM(s.quantity), 0) AS total\nFROM products p\nLEFT JOIN stock s ON s.product_id = p.id\nGROUP BY p.id, p.name\nHAVING COALESCE(SUM(s.quantity), 0) < $1\nORDER BY total;\n\n-- Every warehouse with its Milk, even if it has none\nSELECT w.name, COALESCE(SUM(s.quantity), 0) AS total\nFROM warehouses w\nLEFT JOIN stock s ON s.warehouse_id = w.id AND s.product_id = 1\nGROUP BY w.id, w.name;",
+    "mistakes": [
+      "Used a plain JOIN for 'every product', so Salt was missing.",
+      "Put the Milk condition in WHERE, so Gurugram disappeared.",
+      "Wrote LEFT JOIN but kept stock in FROM, so it changed nothing.",
+      "Sorted by SUM instead of total, so an empty warehouse came first.",
+      "Grouped by name only, which mixes two products with the same name."
+    ],
+    "followups": [
+      {
+        "q": "When do you use LEFT JOIN instead of JOIN?",
+        "a": "When I need every row from the first table, even with no match. A stock report should still show a product with zero stock. With a normal JOIN it would disappear."
+      },
+      {
+        "q": "Why does a condition on the second table go in ON and not WHERE?",
+        "a": "In ON it only limits what gets matched, so every row of the first table stays. In WHERE it removes those rows, and the LEFT JOIN acts like a normal JOIN."
+      },
+      {
+        "q": "How do you find products with no stock at all?",
+        "a": "LEFT JOIN stock, then WHERE s.product_id IS NULL."
+      },
+      {
+        "q": "Why group by id as well as name?",
+        "a": "Names can repeat, but ids can't. Grouping by name alone would add two different products together."
+      }
+    ]
+  },
+  {
+    "id": "be-first-api",
+    "type": "backend",
+    "date": "2027-01-02",
+    "title": "My first API in Node, and deploying it",
+    "pattern": "Node / Express",
+    "readMins": 4,
+    "reading": [
+      "An API endpoint is a function on the server with a URL. The request comes in as req, and you answer with res.",
+      "The steps in every endpoint: read the input, run the SQL, handle 'not found', send JSON.",
+      "`const { rows } = await db.query(sql, [values])`. The result is an object, and the data is in its rows list.",
+      "rows is always a list, even for one match. For a single product, send `rows[0]`. If you send the list, product.name is undefined in React.",
+      "If there is no rows[0], answer with 404: `throw new HttpError(404, 'Product not found')`. Check for the problem first, then send the answer.",
+      "Never put user input into the SQL text. Write $1 and pass the value separately: `WHERE id = $1`, [req.params.id]. The database treats it only as a value, so nobody can inject SQL.",
+      "Column names are a contract with the frontend. Two columns called name overwrite each other in the row object, so use AS: `p.name AS product, w.name AS warehouse`.",
+      "Deployment: git push, GitHub runs the checks, and Vercel puts the new version live.",
+      "My first deploy was blocked. Git on my Mac used an old work email that didn't match my GitHub account. I read the error, changed the email with git config user.email, and pushed a new commit."
+    ],
+    "codeLabel": "One product by id",
+    "code": "router.get('/basics/products/:id', async (req, res) => {\n  const { rows } = await db.query(\n    'SELECT id, sku, name FROM products WHERE id = $1',\n    [req.params.id]\n  );\n  if (!rows[0]) throw new HttpError(404, 'Product not found');\n  res.json(rows[0]);\n});",
+    "mistakes": [
+      "Sent rows (a list) instead of rows[0] (one object).",
+      "Answered 200 with an empty list when the product didn't exist. It should be 404.",
+      "Selected p.name and w.name without AS, so one overwrote the other.",
+      "Left console.log in finished code."
+    ],
+    "followups": [
+      {
+        "q": "How do you prevent SQL injection?",
+        "a": "I never put user input into the SQL text. I use $1 and pass the value separately, so the database treats it only as data."
+      },
+      {
+        "q": "What do you return when an item doesn't exist?",
+        "a": "Status 404 with a short message, not 200 with an empty list."
+      },
+      {
+        "q": "Tell me about a deployment problem you solved.",
+        "a": "Vercel blocked my first deploy because my Git email didn't match my GitHub account. I read the error, fixed the Git config and pushed a new commit, and it went live."
+      }
+    ]
+  },
+  {
+    "id": "fe-js-group-by",
+    "type": "frontend",
+    "date": "2027-01-02",
+    "title": "JavaScript: total, count and list per group",
+    "pattern": "JavaScript / objects",
+    "readMins": 3,
+    "reading": [
+      "Many coding-test questions are the same pattern: go through a list once and build an object, one key per group.",
+      "Total per group: `result[key] = (result[key] || 0) + item.quantity`.",
+      "Count per group: `result[key] = (result[key] || 0) + 1`. This solves 'count the words' and 'count the characters'.",
+      "List per group: `(result[key] ||= []).push(item)`.",
+      "With reduce, the callback must return the result every time, and {} is the starting value. An empty list then gives {} and no error.",
+      "Return the answer, don't only print it. Test platforms usually check what the function returns.",
+      "Time is O(n), because you visit each item once. Space is O(k), where k is the number of groups.",
+      "Before you submit: did I return? Does an empty list work? Did I remove console.log?"
+    ],
+    "codeLabel": "Total per warehouse (my solution)",
+    "code": "function totalPerWarehouse(stock) {\n  return stock.reduce((result, nextVal) => {\n    const key = nextVal.warehouse;\n    if (!result[key]) {\n      result[key] = nextVal.quantity;\n    } else {\n      result[key] = result[key] + nextVal.quantity;\n    }\n    return result;\n  }, {});\n}",
+    "mistakes": [
+      "Printed the answer but didn't return it, so the function gave undefined.",
+      "Used reduce without returning the result from the callback."
+    ],
+    "followups": [
+      {
+        "q": "What happens if a reduce callback doesn't return anything?",
+        "a": "The running result becomes undefined for the next item."
+      },
+      {
+        "q": "What are the time and space complexity?",
+        "a": "O(n) time, one visit per item. O(k) space, where k is the number of groups."
+      },
+      {
+        "q": "How would you count how often each word appears?",
+        "a": "Split the text into words, then for each word do result[word] = (result[word] || 0) + 1."
+      }
+    ]
   }
 ]
